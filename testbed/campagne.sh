@@ -2,7 +2,7 @@
 # Campagne de mesures : sessions légitimes séparées (apprentissage, réglage, test), affluence légitime,
 # puis reprise de la tempête d'enregistrements et de l'inondation UDP avec la bonne interface.
 # Trois points d'observation par session : N4 (lo, PFCP), N2 (v-coeur, NGAP) et compteurs N3 (v-coeur).
-# Usage (root, WSL) : campagne.sh
+# Usage (root, WSL) : campagne.sh initiale | confirmation
 set -u
 B=/home/dex/ids5g; C=ids5g; R=ids5gran; UE=$B/UERANSIM/build/nr-ue
 ICI="$(cd "$(dirname "$0")" && pwd)"; DEST="$ICI/../data/testbed"
@@ -37,27 +37,36 @@ normal() { # normal <nom> <durée> <graine>
   groupe 1 $f $3 & local a=$!; groupe 16 $f $(($3 + 1)) & local b=$!; groupe 31 $f $(($3 + 2)) & local c=$!
   wait $a $b $c; fin "$1"
 }
-affluence() { # tous les abonnés se reconnectent en même temps, plusieurs fois
-  debut affluence
+affluence() { # affluence <nom> : tous les abonnés se reconnectent en même temps, plusieurs fois
+  debut "$1"
   for _ in 1 2 3 4 5 6 7; do
     ip netns exec $R $UE -c $B/conf/ue.yaml -n 40 >/dev/null 2>&1 & local p=$!; sleep 14; kill $p; wait $p 2>/dev/null; sleep 3
-  done; fin affluence
+  done; fin "$1"
 }
-tempete() { # abonnés inconnus du réseau, sur fond d'activité normale
-  debut tempete; local f=$(( $(date +%s) + 75 )); groupe 1 $f 91 & local g=$!; sleep 12; date +%s.%N > "$DEST/tempete.debut"
+echecs() { # echecs <nom> <durée> <graine> : activité normale et deux téléphones mal configurés, refusés par le réseau
+  local f=$(( $(date +%s) + $2 ))
+  ( while [ "$(date +%s)" -lt "$f" ]; do sleep 6; timeout 12 ip netns exec $R $UE -c $B/conf/ue_faux.yaml -n 2 >/dev/null 2>&1; done ) &
+  normal "$1" "$2" "$3"
+}
+tempete() { # tempete <nom> <graine> : abonnés inconnus du réseau, sur fond d'activité normale
+  debut "$1"; local f=$(( $(date +%s) + 75 )); groupe 1 $f "$2" & local g=$!; sleep 12; date +%s.%N > "$DEST/$1.debut"
   for _ in 1 2 3 4 5; do ip netns exec $R $UE -c $B/conf/ue_faux.yaml -n 25 >/dev/null 2>&1 & local p=$!; sleep 9; kill $p; wait $p 2>/dev/null; done
-  date +%s.%N > "$DEST/tempete.fin"; wait $g; fin tempete
+  date +%s.%N > "$DEST/$1.fin"; wait $g; fin "$1"
 }
-udp() { # un abonné légitime inonde le lien montant pendant 12 s
-  debut udp; local f=$(( $(date +%s) + 45 )); groupe 1 $f 92 & local g=$!
+udp() { # udp <nom> <graine> : un abonné légitime inonde le lien montant pendant 12 s
+  debut "$1"; local f=$(( $(date +%s) + 45 )); groupe 1 $f "$2" & local g=$!
   ip netns exec $R $UE -c $B/conf/ue.yaml -i imsi-001010000000050 -n 1 > $B/log/ue50.out 2>&1 & local p=$!; sleep 12
-  local t; t=$(grep -o 'uesimtun[0-9]*' $B/log/ue50.out | head -1); echo "interface de l'abonné : $t"; date +%s.%N > "$DEST/udp.debut"
-  $nsR python3 "$ICI/flood_udp.py" "$t" 12; date +%s.%N > "$DEST/udp.fin"; wait $g; kill $p; wait $p 2>/dev/null; fin udp
+  local t; t=$(grep -o 'uesimtun[0-9]*' $B/log/ue50.out | head -1); echo "interface de l'abonné : $t"; date +%s.%N > "$DEST/$1.debut"
+  $nsR python3 "$ICI/flood_udp.py" "$t" 12; date +%s.%N > "$DEST/$1.fin"; wait $g; kill $p; wait $p 2>/dev/null; fin "$1"
 }
 
 mkdir -p "$DEST"; bash "$ICI/lab.sh" up || exit 1; rm -f $B/cap/*
 mkdir -p $B/www; head -c 60000000 /dev/urandom > $B/www/fichier
 $nsC python3 -m http.server 8000 --bind 10.45.0.1 --directory $B/www >/dev/null 2>&1 & WEB=$!
-normal normal_app 330 11; normal normal_reg 240 21; normal normal_test 330 31; affluence; tempete; udp
+case "${1:-confirmation}" in
+  initiale) normal normal_app 330 11; normal normal_reg 240 21; normal normal_test 330 31; affluence affluence; tempete tempete 91; udp udp 92 ;;
+  confirmation) normal normal_test2 330 41; affluence affluence2; echecs echecs2 240 51
+    for i in 2 3 4; do tempete tempete$i $((60 + i)); udp udp$i $((70 + i)); done ;;
+esac
 kill $WEB; cp "$B/log/amf.log" "$DEST/amf.log"; bash "$ICI/lab.sh" status; bash "$ICI/lab.sh" down
 rm -f $B/www/fichier $B/log/* $B/cap/*; ls -la "$DEST"

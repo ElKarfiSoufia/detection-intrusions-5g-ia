@@ -23,7 +23,7 @@ appris uniquement sur du trafic normal détecte-t-il une attaque de signalisatio
 
 - **Plan utilisateur — 5G-NIDD** (Université d'Oulu, CC BY 4.0). Flux Argus par attaque,
   deux stations de base : **BS1** (728 316 flux, 44,1 % malveillants) et **BS2** (487 574
-  flux, 27,7 % malveillants). Huit familles d'attaque plus le trafic bénin : HTTPFlood,
+  flux, 27,7 % malveillants [erreur de lecture, voir A3 : 85,5 %]). Huit familles d'attaque plus le trafic bénin : HTTPFlood,
   UDPFlood, SlowrateDoS, SYNFlood, SYNScan, TCPConnectScan, UDPScan, ICMPFlood.
 - **Plan de contrôle — 5GC PFCP** (K3Y / projet SANCUS, CC BY 4.0). Captures brutes de
   l'interface N4, quatre attaques enregistrées chacune un jour distinct : inondation
@@ -58,7 +58,7 @@ plan de contrôle se fait **sur le testbed**, qui produit du trafic normal maît
 
 ## 3. Variables et colonnes exclues
 
-- **5G-NIDD** : 31 variables numériques de comportement de flux (durée, débits, tailles
+- **5G-NIDD** : 31 variables [27 depuis A7] numériques de comportement de flux (durée, débits, tailles
   moyennes, compteurs de paquets, TTL, sauts…). Sont **exclues** les colonnes qui trahissent
   l'étiquette sans décrire le trafic : identifiants (`SrcId`, `Rank`, `Seq`), temps absolus
   (`StartTime`, `LastTime`), position dans la capture (`Offset`), adresses et ports
@@ -72,7 +72,7 @@ plan de contrôle se fait **sur le testbed**, qui produit du trafic normal maît
 ## 4. Découpages et règles figées
 
 1. **5G-NIDD, station croisée** : réglage (choix du seuil, hyperparamètres) **uniquement sur
-   BS1** ; **BS2 n'est pas touchée** avant l'évaluation finale. On rapporte BS1→BS1 (par blocs
+   BS1** ; **BS2 n'est pas touchée** avant l'évaluation finale [non respecté, voir section 10]. On rapporte BS1→BS1 (par blocs
    temporels disjoints) **et** BS1→BS2.
 2. **5G-NIDD, attaque inconnue** : *leave-one-attack-out* — pour chaque famille, on retire
    ses flux de l'entraînement et on mesure le rappel sur cette famille seule.
@@ -202,6 +202,24 @@ au sens strict.
 - **A14 — panne pendant l'évaluation de l'agent.** Une première exécution de A12 donnait 39/39 au modèle
   de langage. C'était faux : une mise à jour d'Ollama avait effacé le modèle, et la règle de secours
   répondait à sa place. Résultat écarté ; l'évaluation s'arrête désormais si le modèle ne répond pas.
+
+### Troisième gel, avant la campagne de confirmation (29 décembre 2026)
+
+- **A15 — des volumes aux proportions, hypothèse H8.** Constat fait APRÈS avoir vu `normal_test` et
+  `affluence`, donc exploratoire : les détecteurs appris confondent affluence et attaque quand on leur donne
+  des volumes, et presque plus quand on leur donne des proportions. À confirmer sur des sessions nouvelles.
+  Variables figées : `ratio_req_rsp`, `part_hb`, `part_echecs`, `part_seid_neufs`. Détecteur principal figé :
+  One-Class SVM (nu = 0,05, noyau RBF, variables centrées et réduites), appris sur `normal_app`, seuil au
+  95e centile de `normal_reg`. **H8** : au plus 5 % de fausses alertes sur `normal_test2` et sur `affluence2`, et
+  rappel d'au moins 0,90 dès 2 requêtes d'attaque par seconde (inondations diluées dans `normal_test2`).
+  PCA, Isolation Forest et Local Outlier Factor sont rapportés à titre de comparaison, sans critère.
+- **A16 — confirmation des règles.** Les règles de H6 et H7 sont réappliquées sans changement à
+  `normal_test2` et `affluence2`. La tempête et l'inondation UDP sont rejouées trois fois chacune.
+  Session ajoutée, `echecs2` : activité normale avec deux téléphones inconnus du réseau, donc refusés
+  légitimement. Aucun critère : on mesure combien de fausses alertes la règle N2 produit alors.
+- **A17 — plan utilisateur.** Référence supplémentaire : un arbre de décision de profondeur 3. Random Forest et
+  XGBoost sont répétés sur 5 graines ; on rapporte la moyenne et l'étendue. Verdict de H2 rendu sur la
+  plus mauvaise des graines.
 
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 

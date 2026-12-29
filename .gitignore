@@ -1,0 +1,12 @@
+.venv/
+data/raw/
+data/testbed/*.pcap
+__pycache__/
+.ipynb_checkpoints/
+rapport/*.aux
+rapport/*.log
+rapport/*.out
+rapport/*.toc
+rapport/*.fls
+rapport/*.fdb_latexmk
+rapport/*.synctex.gz

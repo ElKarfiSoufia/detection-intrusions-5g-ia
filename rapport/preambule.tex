@@ -1,0 +1,47 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+
+\definecolor{inptblue}{RGB}{23,74,138}
+\definecolor{inptlight}{RGB}{225,233,243}
+\definecolor{grisfonce}{RGB}{60,60,60}
+
+% Titres de section en bleu INPT, comme le rapport de référence.
+\titleformat{\section}{\normalfont\Large\bfseries\color{inptblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{inptblue}}{\thesubsection}{0.6em}{}
+\captionsetup{font=small,labelfont={bf,color=inptblue}}
+
+% En-têtes de tableau sur fond bleu : \rowcolor{inptblue} en début de ligne, \hc{} par cellule.
+\newcommand{\hc}[1]{{\color{white}\bfseries #1}}
+
+% Encadré « En clair » : explication grand public, barre de titre bleue.
+\newtcolorbox{enclair}[1][En clair]{
+  colback=inptlight, colframe=inptblue, coltitle=white,
+  fonttitle=\bfseries, title={#1}, boxrule=0.4pt, arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt, breakable}
+
+% Inclusion de figure tolérante : encadré d'attente si le PDF n'est pas encore généré.
+\newcommand{\fig}[2][\linewidth]{\IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
+  {\fbox{\parbox[c][3.2cm][c]{0.9\linewidth}{\centering\itshape figure en cours de génération}}}}
+
+\sisetup{detect-all, group-separator={\,}, output-decimal-marker={,}}
+\setlength{\parskip}{3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\color{grisfonce}Détection intelligente des cyberattaques 5G/6G}
+\fancyhead[R]{\footnotesize\color{grisfonce}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}

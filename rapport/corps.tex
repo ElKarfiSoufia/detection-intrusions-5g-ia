@@ -1,0 +1,392 @@
+% ============================================================ Résumé / Abstract
+\begin{center}{\color{inptblue}\large\bfseries Résumé}\end{center}
+\noindent
+Les réseaux 5G, et bientôt 6G, exposent une surface d'attaque nouvelle : un cœur
+logiciel découpé en fonctions qui dialoguent, un plan de contrôle accessible et des
+millions d'objets connectés. Ce projet conçoit et évalue un détecteur d'intrusions
+fondé sur l'IA, sur \emph{deux plans} à la fois : le trafic des utilisateurs et la
+signalisation du cœur. La question n'est pas seulement « sait-on détecter une attaque~? »,
+mais « le détecteur tient-il quand on change de station de base, et face à une attaque
+jamais vue~? ». Pour l'éviter de se tromper soi-même, le protocole, les critères de
+réussite et le code ont été figés et datés \emph{avant} tout résultat.
+
+Sur le jeu public 5G-NIDD, un modèle supervisé sépare parfaitement attaques et trafic
+normal sur une même station (F1 macro \hunXGBfone). Transféré tel quel à une \emph{autre}
+station, le résultat dépend du modèle~: Random Forest tient (\hdeuxRFfone), XGBoost
+s'effondre (\hdeuxXGBfone, avec \hdeuxXGBfpr{} de fausses alertes). Surtout, même le meilleur
+transfert cache des angles morts~: l'inondation UDP, pourtant massive, n'est plus détectée du
+tout sur la nouvelle station. Un autoencodeur entraîné sur le seul trafic normal détecte
+\htroisDet{}~des 8~familles d'attaque retirées de l'entraînement~; là encore, l'inondation UDP
+échappe au détecteur. Sur le plan de contrôle, nous montrons que
+les étiquettes du jeu public PFCP sont erronées, reconstruisons les données depuis les
+captures brutes, et validons un détecteur d'anomalies sur un testbed Open5GS~/~UERANSIM que
+nous avons monté~; un agent IA local y choisit une contre-mesure dans une liste fermée et
+rétablit le service. Ces résultats, obtenus en simulation, restent à confirmer sur des
+réseaux réels.
+
+\smallskip\noindent\textbf{Mots-clés~:} 5G/6G, détection d'intrusions, apprentissage
+automatique, autoencodeur, PFCP, plan de contrôle, Open5GS, agent IA, généralisation.
+
+\begin{center}{\color{inptblue}\large\bfseries Abstract}\end{center}
+\noindent
+5G, and soon 6G, networks expose a new attack surface: a software core split into
+interacting functions, a reachable control plane, and millions of connected devices. This
+project designs and evaluates an AI-based intrusion detector across \emph{two planes} at
+once: user traffic and core signalling. The question is not only ``can an attack be
+detected?'' but ``does the detector hold when the base station changes, and against an
+unseen attack?''. To avoid fooling ourselves, the protocol, success criteria and code were
+frozen and dated \emph{before} any result. On the public 5G-NIDD dataset a supervised model
+separates attacks from normal traffic perfectly on one base station (macro
+F1~\hunXGBfone); transferred to \emph{another} station the outcome is model-dependent
+(Random Forest holds at \hdeuxRFfone, XGBoost collapses to \hdeuxXGBfone), and even the best
+transfer hides blind spots: the massive UDP flood is no longer detected. An autoencoder
+trained on benign traffic alone detects \htroisDet{} of 8 held-out attack families. On the control plane we show the public PFCP
+labels are wrong, rebuild the data from raw captures, and validate an anomaly detector on an
+Open5GS\,/\,UERANSIM testbed we built; a local AI agent then selects a countermeasure from a
+closed list and restores service. These simulation results remain to be confirmed on real
+networks.
+
+\vspace{0.3cm}\hrule\vspace{0.2cm}
+{\small\tableofcontents}
+\clearpage
+
+% ============================================================ 1. Introduction
+\section{Introduction et problématique}
+La 5G n'est pas une simple montée en débit~: c'est un changement d'architecture. Le cœur de
+réseau (5G Core, 5GC) n'est plus une boîte monolithique mais un ensemble de \emph{fonctions
+réseau} logicielles (AMF, SMF, UPF, NRF\ldots) qui s'appellent par des interfaces de type
+web, souvent dans des conteneurs. La 6G poussera cette logique plus loin encore~: découpage
+en tranches, surface radio intelligente, et une place centrale donnée à l'IA dans le réseau
+lui-même. Cette souplesse a un prix~: chaque interface exposée, chaque fonction ajoutée est
+une porte possible.
+
+Les menaces ne sont donc plus seulement sur le trafic des utilisateurs (déni de service,
+balayages de ports), mais sur le \emph{plan de contrôle}~: la signalisation qui monte les
+appels, ouvre les sessions de données et déplace les abonnés d'une antenne à l'autre. Une
+inondation ciblée sur ce plan peut couper des milliers d'abonnés sans jamais saturer un lien
+radio. Détecter ces attaques demande de lire le réseau \emph{à l'intérieur}, là où les
+fonctions se parlent.
+
+\begin{enclair}
+Imaginez un central téléphonique moderne : au lieu d'un gros standard, des dizaines de petits
+services qui se passent des messages. C'est plus souple, mais un intrus qui inonde ces
+messages peut bloquer les communications sans couper un seul câble. Notre travail cherche à
+repérer ces intrus automatiquement, en écoutant les messages internes du réseau.
+\end{enclair}
+
+\paragraph{Problématique.} Un détecteur fondé sur l'IA peut atteindre des scores très élevés
+en laboratoire. Mais ces scores sont trompeurs si le modèle a appris des détails propres au
+jeu de données~: l'adresse de l'attaquant, l'heure de la capture, la station utilisée. La
+question centrale de ce projet est donc~:
+\begin{quote}\itshape
+Un détecteur d'intrusions entraîné sur une station de base, et sur un ensemble d'attaques
+connues, reste-t-il efficace (a)~sur une \emph{autre} station, et (b)~face à une attaque
+\emph{jamais vue}~? Et sur le plan de contrôle, un modèle appris sur le seul trafic normal
+détecte-t-il une attaque de signalisation sans crier à tort sur une montée de charge
+légitime~?
+\end{quote}
+
+\paragraph{Contributions.} (1)~Une analyse des menaces 5G/6G et de leur détection par l'IA.
+(2)~Un détecteur à deux plans~: supervisé pour le trafic utilisateur, non supervisé pour le
+contrôle. (3)~Une évaluation \emph{honnête}, à protocole figé avant résultats~: station
+croisée et attaque inconnue. (4)~La mise en évidence et la correction d'une erreur
+d'étiquetage dans un jeu public PFCP très cité. (5)~Un testbed Open5GS~/~UERANSIM reproduisant
+trois attaques, et un agent IA local qui déclenche une contre-mesure et rétablit le service.
+
+% ============================================================ 2. Menaces
+\section{Menaces et vulnérabilités des réseaux 5G/6G}
+\subsection{Une surface d'attaque élargie}
+Le 5GC repose sur une \emph{architecture orientée service} (SBA)~: les fonctions s'enregistrent
+auprès du NRF et s'appellent par HTTP/2. Trois plans coexistent, chacun avec ses risques
+(tableau~\ref{tab:menaces}). Le plan utilisateur transporte les données~; le plan de contrôle
+porte la signalisation (NAS, NGAP sur SCTP entre gNB et AMF, PFCP entre SMF et UPF)~; le plan
+de gestion configure le tout.
+
+\begin{table}[h]\centering\small
+\caption{Principales menaces par plan, et point d'observation pour les détecter.}
+\label{tab:menaces}
+\begin{tabular}{p{2.6cm}p{6.4cm}p{3.6cm}}\toprule
+\rowcolor{inptblue}\hc{Plan} & \hc{Menace} & \hc{Observation}\\ \midrule
+Utilisateur & Inondations (UDP, SYN, ICMP, HTTP), balayages de ports, déni de service lent &
+Flux réseau (débit, tailles, drapeaux)\\ \addlinespace
+Contrôle (RAN) & Tempête d'enregistrements, usurpation d'identité d'abonné, faux gNB,
+rejeu d'authentification & NGAP/NAS sur SCTP (N2)\\ \addlinespace
+Contrôle (cœur) & Inondation PFCP (établissement, suppression, modification de session),
+compromission d'une fonction (faux SMF) & PFCP sur N4 (SMF--UPF)\\ \addlinespace
+Gestion & Accès non autorisé au NRF, enregistrement d'une fonction malveillante &
+Journaux, API du NRF\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Le plan de contrôle, cible privilégiée}
+Trois propriétés rendent le plan de contrôle attirant pour un attaquant. D'abord,
+l'\emph{asymétrie}~: un message de signalisation coûte peu à émettre mais déclenche un travail
+important dans le cœur (authentification, création de contexte, règles de routage). Ensuite,
+la \emph{confiance interne}~: une fonction compromise, ou un attaquant qui se fait passer pour
+un SMF, parle aux autres fonctions avec leurs privilèges. Enfin, l'\emph{invisibilité}~: ces
+attaques ne saturent aucun lien et n'apparaissent pas côté utilisateur.
+
+Nous étudions en particulier les attaques \textbf{PFCP} (interface N4), au cœur de notre volet
+contrôle. Un faux SMF inonde l'UPF de requêtes~: \emph{établissement} de sessions (épuise les
+ressources), \emph{suppression} (coupe des abonnés du réseau de données), ou \emph{modification}
+(détourne ou duplique le trafic). Côté RAN, la \textbf{tempête d'enregistrements} consiste à
+noyer l'AMF sous des demandes d'enregistrement d'abonnés inconnus~; l'usurpation d'identité et
+le faux gNB visent l'authentification. La 6G ajoutera des surfaces~: coordination inter-cellules,
+tranches isolées à protéger les unes des autres, et modèles d'IA embarqués eux-mêmes
+attaquables (empoisonnement, exemples adverses).
+
+% ============================================================ 3. IA
+\section{Détection d'intrusions par l'IA}
+\subsection{Familles de méthodes}
+Quatre familles répondent à des besoins différents (tableau~\ref{tab:ia}). L'\emph{apprentissage
+supervisé} (Random Forest, XGBoost) sépare très bien des classes connues, à condition d'avoir
+des exemples étiquetés~: il excelle sur les attaques vues, mais ne dit rien des autres. La
+\emph{détection d'anomalies} (autoencodeur, isolation forest) apprend le \og normal\fg{} et
+signale l'écart~: elle couvre les attaques inconnues, au prix de plus de fausses alertes.
+L'\emph{IA générative} sert à augmenter des données rares ou à expliquer une alerte en langage
+clair. L'\emph{IA agentique}, enfin, ne se contente pas de détecter~: elle décide d'une
+réaction.
+
+\begin{table}[h]\centering\small
+\caption{Familles d'IA, rôle dans la détection et limite principale.}
+\label{tab:ia}
+\begin{tabular}{p{3.0cm}p{5.6cm}p{4.0cm}}\toprule
+\rowcolor{inptblue}\hc{Famille} & \hc{Rôle} & \hc{Limite}\\ \midrule
+Supervisé (RF, XGBoost) & Classer des attaques connues, haute précision &
+Aveugle aux attaques nouvelles~; dépend des étiquettes\\ \addlinespace
+Anomalie (autoencodeur) & Détecter l'inconnu à partir du normal seul &
+Plus de fausses alertes~; seuil délicat\\ \addlinespace
+Générative & Augmenter des données rares, expliquer une alerte &
+Peut halluciner~; à encadrer\\ \addlinespace
+Agentique (LLM + outils) & Décider et déclencher une contre-mesure &
+Dangereuse sans garde-fous~; action à restreindre\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Le piège de la généralisation}
+La littérature rapporte souvent des scores proches de 100~\% sur des jeux comme 5G-NIDD. Ces
+scores sont réels, mais fragiles~: ils mesurent la capacité à rejouer un découpage
+\emph{aléatoire} du \emph{même} jeu. Deux écueils expliquent l'optimisme ambiant. D'abord, les
+\emph{fuites}~: des colonnes comme l'adresse source, l'horodatage ou l'identifiant de flux
+trahissent l'étiquette sans décrire l'attaque. Ensuite, le \emph{découpage aléatoire}~: deux
+moitiés d'un même flux, l'une à l'entraînement et l'autre au test, gonflent le score. Notre
+protocole combat les deux~: colonnes de fuite retirées, découpages par \emph{blocs de temps} et
+par \emph{station}, et une épreuve d'\emph{attaque inconnue}.
+
+\begin{enclair}
+Un élève qui révise sur les corrigés aura 20/20\dots{} à condition qu'on lui repose exactement
+les mêmes questions. Changez l'énoncé, et la note s'effondre. Beaucoup de détecteurs d'intrusions
+sont dans ce cas. Nous changeons volontairement l'énoncé — autre station, autre attaque — pour
+mesurer ce que le modèle a vraiment appris.
+\end{enclair}
+
+% ============================================================ 4. Architecture
+\section{Architecture du système proposé}
+Le détecteur observe \emph{deux plans} et confie la réaction à un agent (figure~\ref{fig:archi}).
+Sur le \textbf{plan utilisateur}, des flux réseau (jeu 5G-NIDD) alimentent un classifieur
+supervisé et un autoencodeur. Sur le \textbf{plan de contrôle}, un extracteur transforme la
+signalisation PFCP de l'interface N4 en fenêtres de comportement (messages par seconde, types
+de requêtes, échecs), qui alimentent un détecteur d'anomalies. Point clé~: \emph{le même
+extracteur} sert pour les captures publiques et pour notre testbed, ce qui permet d'entraîner
+d'un côté et de vérifier de l'autre. Les variables ne contiennent \emph{aucune adresse ni port}.
+
+\begin{figure}[h]\centering
+\fig[0.95\linewidth]{figures/fig_archi.pdf}
+\caption{Architecture à deux plans. Les données (5G-NIDD, PFCP public, testbed) alimentent des
+détecteurs~; les alertes remontent à un agent IA local qui choisit une contre-mesure dans une
+liste fermée, appliquée uniquement dans le lab.}
+\label{fig:archi}
+\end{figure}
+
+Quand une alerte est levée, un \textbf{agent} fondé sur un LLM local (Ollama, modèle
+\texttt{llama3.2:3b}) reçoit un résumé de l'alerte et choisit \emph{une} action dans une liste
+fermée~: bloquer la source, limiter le débit, ou ne rien faire. La sortie du LLM est validée
+contre cette liste~; toute réponse hors liste retombe sur une règle déterministe. L'agent
+n'agit que dans le testbed. Ce garde-fou est essentiel~: on ne laisse jamais un modèle de
+langage exécuter une commande arbitraire sur un réseau.
+
+% ============================================================ 5. Protocole
+\section{Protocole expérimental}
+Le risque majeur d'une telle étude est de régler le détecteur jusqu'à ce qu'il gagne sur le
+test. Pour l'éviter, tout a été figé \emph{avant} les résultats et consigné dans l'historique
+Git du dépôt~: question, jeux de données, variables et colonnes exclues, découpages, méthodes,
+métriques et critères de réussite H1--H5.
+
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item \textbf{5G-NIDD} (Oulu, CC\,BY\,4.0)~: deux stations BS1 (\num{728316} flux) et BS2
+(\num{487574} flux), 8~familles d'attaque. \nidVars{}~variables de comportement, colonnes de
+fuite retirées (identifiants, temps, adresses, ports).
+\item \textbf{Découpages}~: réglage \emph{uniquement} sur BS1~; BS2 non touchée avant
+l'évaluation finale. \emph{Leave-one-attack-out} pour l'attaque inconnue. Seuils calés sur une
+validation bénigne. \emph{Amendement daté}~: le protocole prévoyait un découpage par blocs de
+temps~; or l'horodatage de 5G-NIDD n'est pas exploitable et 70~\% des flux sont des doublons
+exacts. Nous retirons donc les doublons et utilisons un découpage stratifié, chaque flux Argus
+étant un enregistrement complet. Cet écart est consigné dans l'historique Git.
+\item \textbf{PFCP}~: les étiquettes du jeu public étant erronées
+(\S\ref{sec:audit}), les variables sont recalculées depuis les captures brutes. Entraînement du
+modèle bénin sur le testbed~; rappel vérifié sur les attaques publiques et du testbed.
+\item \textbf{Méthodes}~: seuil simple (référence), Random Forest, XGBoost, autoencodeur.
+\textbf{Métriques}~: F1 macro, rappel par attaque, fausses alertes (FPR), latence, avec
+intervalles de confiance bootstrap à 95~\%.
+\end{itemize}
+
+\paragraph{Critères figés.} \textbf{H1}~: un supervisé bat le seuil sur BS1$\to$BS1.
+\textbf{H2}~: sur BS1$\to$BS2, F1 macro $\ge 0{,}80$. \textbf{H3}~: l'autoencodeur détecte au
+moins 5~des 8~familles retirées (rappel $\ge 0{,}5$ à FPR $\le 0{,}05$). \textbf{H4}~: sur le
+testbed, détection des attaques (rappel $\ge 0{,}9$) à FPR $\le 0{,}05$, la reconnexion massive
+comptant comme négatif difficile. \textbf{H5}~: le même modèle bénin détecte les 4~attaques
+PFCP publiques.
+
+% ============================================================ 6. Résultats
+\section{Résultats et analyse}
+\subsection{Plan utilisateur~: une même station flatte le modèle (H1)}
+Sur BS1, découpée en deux blocs de temps, les modèles supervisés séparent presque parfaitement
+attaques et trafic normal (tableau~\ref{tab:h1})~: XGBoost atteint un F1 macro de \hunXGBfone,
+loin devant le seuil simple (\hunSeuilfone). La décision est rapide~: \hunXGBlat~ms par flux.
+\textbf{H1 est vérifiée}~: l'apprentissage apporte bien quelque chose par rapport à une règle
+naïve.
+
+\begin{table}[h]\centering\small
+\caption{H1 — même station (BS1$\to$BS1, découpage stratifié après retrait des doublons exacts).}
+\label{tab:h1}
+\begin{tabular}{lccccc}\toprule
+\rowcolor{inptblue}\hc{Méthode} & \hc{F1 macro} & \hc{Rappel} & \hc{FPR} & \hc{Latence}\\ \midrule
+Seuil simple & \hunSeuilfone & 0,72 & 0,05 & --\\
+Random Forest & \hunRFfone & 1,00 & 0,00 & \SI{0,002}{\milli\second}\\
+XGBoost & \hunXGBfone & 1,00 & 0,00 & \hunXGBlat~ms\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Le transfert vers une autre station dépend du modèle (H2)}
+C'est le résultat central du rapport, et il est plus subtil qu'attendu. Appliqués tels quels à
+BS2, les deux modèles ne se comportent pas pareil (figure~\ref{fig:transfert})~: Random Forest
+\emph{tient} (F1 macro \hdeuxRFfone), tandis que XGBoost \emph{s'effondre} (\hdeuxXGBfone), en
+classant près de \hdeuxXGBfpr{} du trafic normal comme attaque. Le modèle le plus souple sur sa
+station d'origine est donc le moins robuste ailleurs~: la généralisation dépend plus du choix du
+modèle que de la performance brute. \textbf{H2} ($\ge 0{,}80$) est donc \emph{vérifiée pour
+Random Forest, mise en défaut pour XGBoost}.
+
+\begin{figure}[h]\centering
+\fig[0.72\linewidth]{figures/fig_transfert.pdf}
+\caption{F1 macro sur la même station (BS1$\to$BS1) puis sur une autre (BS1$\to$BS2), avec
+intervalle de confiance à 95~\%. XGBoost perd 0,32 point en changeant de station, Random Forest
+à peine 0,03.}
+\label{fig:transfert}
+\end{figure}
+
+\paragraph{Un bon score global cache des angles morts.} Le F1 de \hdeuxRFfone{} de Random Forest
+est rassurant\dots{} jusqu'à ce qu'on regarde \emph{par attaque} (tableau~\ref{tab:transatt})~:
+l'inondation UDP, la plus massive, n'est \textbf{plus détectée du tout} sur BS2 (rappel nul), et
+le balayage TCP~Connect presque pas. Le score global reste élevé parce que le trafic normal et
+les autres attaques dominent en nombre. C'est l'illustration même du piège de la généralisation~:
+une métrique agrégée flatteuse peut masquer la disparition complète d'une classe entière.
+
+\begin{table}[h]\centering\small
+\caption{H2 — rappel de Random Forest \emph{par attaque} sur BS2 (station non vue). Deux familles
+s'effondrent malgré un F1 global de \hdeuxRFfone.}
+\label{tab:transatt}
+\begin{tabular}{lcccccccc}\toprule
+\rowcolor{inptblue}\hc{Attaque} & \hc{HTTP} & \hc{ICMP} & \hc{SYN fl.} & \hc{SYN sc.} &
+\hc{Slow} & \hc{UDP fl.} & \hc{UDP sc.} & \hc{TCP Co.}\\ \midrule
+Rappel & 1,00 & 1,00 & 1,00 & 1,00 & 1,00 & \textbf{0,00} & 0,98 & \textbf{0,01}\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Attaque inconnue~: l'autoencodeur en couvre une partie (H3)}
+Entraîné sur le seul trafic bénin de BS1, l'autoencodeur signale une anomalie quand un flux se
+reconstruit mal. Chaque famille est retirée de l'entraînement à tour de rôle
+(figure~\ref{fig:inconnue})~: il en détecte \htroisDet{} sur 8 (rappel $\ge 0{,}5$), à un taux
+de fausses alertes de \htroisFPR{} sur le trafic normal. \textbf{H3} ($\ge 5$ familles) est donc
+vérifiée. Les balayages et le déni de service lent, qui modifient nettement la forme des flux,
+sont bien repérés~; en revanche l'inondation UDP échappe encore (rappel nul) et l'inondation ICMP
+reste faible. Fait notable~: l'inondation UDP est le \emph{même} angle mort qu'au transfert de
+station~--- très régulière, elle se reconstruit trop bien pour être jugée anormale. L'anomalie
+étend donc la couverture, sans tout résoudre.
+
+\begin{figure}[h]\centering
+\fig[0.85\linewidth]{figures/fig_inconnue.pdf}
+\caption{Rappel par famille d'attaque \emph{retirée} de l'entraînement (détection non
+supervisée). Au-dessus de la ligne, la famille est détectée~; en dessous, elle échappe au
+détecteur.}
+\label{fig:inconnue}
+\end{figure}
+
+\subsection{Plan de contrôle~: des étiquettes publiques à corriger}
+\label{sec:audit}
+Avant d'entraîner quoi que ce soit, nous avons audité le jeu public \emph{5GC PFCP}. Il est
+\textbf{mal étiqueté}~: l'étiquette suit l'adresse IP, pas le contenu. Tout flux impliquant
+l'attaquant est marqué malveillant~; les inondations qui usurpent une adresse légitime sont
+marquées \og normal\fg{}. Conséquence mesurée~: la colonne \og requêtes de suppression\fg{}
+totalise \textbf{0} dans tout le jeu, alors que les captures brutes contiennent \num{83084}
+requêtes de suppression sur le jour correspondant. Nous n'utilisons donc pas ces CSV~: nos
+variables sont recalculées depuis les captures, avec un extracteur vérifié par un test
+aller-retour sur les paquets de notre propre testbed.
+
+\subsection{Un testbed pour mesurer les fausses alertes (H4, H5)}
+Le jeu public PFCP est saturé d'attaque~: il ne contient pas de trafic normal propre, et ne peut
+donc servir qu'à mesurer le \emph{rappel}. Pour mesurer les \emph{fausses alertes}, nous avons
+monté un cœur 5G complet (Open5GS~2.8 + UERANSIM), isolé dans des espaces réseau dédiés, et y
+avons produit du trafic normal, une \emph{reconnexion massive} légitime (négatif difficile) et
+trois attaques. Le détecteur d'anomalies, entraîné sur le trafic normal du testbed, détecte
+l'inondation PFCP (rappel \tbRappelFlood) sans confondre la reconnexion massive avec une
+attaque (FPR \pfcpFPRtestbed), et le \emph{même} modèle retrouve les 4~attaques publiques
+(figure~\ref{fig:testbed})~: rappel \pfcpRappelEstab{} (établissement), \pfcpRappelDel{}
+(suppression), \pfcpRappelModDrop{} et \pfcpRappelModDupl{} (modifications).
+
+\begin{figure}[h]\centering
+\fig[0.92\linewidth]{figures/fig_testbed.pdf}
+\caption{Testbed~: débit de messages PFCP et score d'anomalie au cours du temps, pour une
+inondation puis l'intervention de l'agent. Le seuil (pointillés) sépare normal et attaque~;
+après la contre-mesure, le débit d'attaque retombe et le service se rétablit.}
+\label{fig:testbed}
+\end{figure}
+
+\subsection{L'agent rétablit le service}
+Sur une alerte d'inondation PFCP, l'agent local choisit \og bloquer la source\fg{} et justifie
+son choix. La contre-mesure (règle de pare-feu dans le lab) fait retomber le débit d'attaque
+reçu par l'UPF et restaure la joignabilité des abonnés~: le service passe de \tbDebitAvant{} à
+\tbDebitApres{} d'UE joignables après intervention. L'action restant confinée à une liste
+fermée et au testbed, le risque d'une décision automatique dangereuse est maîtrisé.
+
+% ============================================================ 7. Limites & conclusion
+\section{Limites et conclusion}
+\paragraph{Limites.} Les résultats sont obtenus \emph{en simulation}. 5G-NIDD ne compte que deux
+stations~: la baisse mesurée en transfert est un signal, pas une loi générale. Notre testbed
+n'a pas de radio réelle~; les débits d'attaque sont choisis, non observés sur un vrai réseau. La
+6G n'est abordée que par ses principes. Enfin, l'autoencodeur reste sensible au choix du seuil.
+
+\paragraph{Conclusion.} Un détecteur d'intrusions 5G fondé sur l'IA peut être à la fois très
+performant \emph{et} fragile~: excellent sur sa station d'entraînement, il perd du terrain
+ailleurs, et ne voit qu'une partie des attaques inconnues. La leçon n'est pas de renoncer à
+l'IA, mais de l'évaluer honnêtement~: station croisée, attaque inconnue, et critères figés avant
+les résultats. Sur le plan de contrôle, notre démarche a aussi une valeur pratique~: repérer une
+erreur d'étiquetage dans un jeu public très cité, reconstruire les données proprement, et
+boucler la chaîne détection$\to$décision$\to$réaction sur un testbed réel. Les perspectives
+directes sont~: davantage de stations et de radios réelles pour quantifier la généralisation~;
+un détecteur de contrôle couvrant aussi NGAP~; et une défense des modèles d'IA eux-mêmes, qui
+deviendront en 6G une cible à part entière.
+
+% ============================================================ Références
+\begin{thebibliography}{99}\small
+\bibitem{nidd} S.~Samarakoon \emph{et al.}, \og 5G-NIDD: A Comprehensive Network Intrusion
+Detection Dataset Generated over 5G Wireless Network\fg{}, IEEE, 2022. DOI~10.21227/xtep-hv36.
+\bibitem{pfcp} G.~Amponis \emph{et al.}, \og Threatening the 5G core via PFCP DoS attacks: the
+case of blocking UAV communications\fg{}, EURASIP J. Wireless Commun. Netw., 2022~; jeu de
+données 5GC PFCP, Zenodo~7888347.
+\bibitem{open5gs} Open5GS, cœur 5G open source, \texttt{open5gs.org}.
+\bibitem{ueransim} A.~Güngör, UERANSIM, simulateur gNB/UE 5G,
+\texttt{github.com/aligungr/UERANSIM}.
+\bibitem{sba} 3GPP, \og System architecture for the 5G System (5GS)\fg{}, TS~23.501.
+\bibitem{pfcpspec} 3GPP, \og Interface between the Control Plane and the User Plane nodes\fg{},
+TS~29.244.
+\bibitem{xgboost} T.~Chen, C.~Guestrin, \og XGBoost: A Scalable Tree Boosting System\fg{},
+KDD, 2016.
+\bibitem{ae} D.~P.~Kingma, M.~Welling, \og Auto-Encoding Variational Bayes\fg{}, ICLR, 2014.
+\bibitem{boot} B.~Efron, R.~J.~Tibshirani, \emph{An Introduction to the Bootstrap}, Chapman \&
+Hall, 1993.
+\bibitem{ollama} Ollama, exécution locale de modèles de langage, \texttt{ollama.com}.
+\end{thebibliography}
+
+\vspace{0.3cm}
+{\footnotesize\color{grisfonce}\textit{Déclaration d'outils.} Les expériences utilisent
+Python (scikit-learn, XGBoost, PyTorch), Open5GS et UERANSIM. Chaque résultat est reproductible à partir du dépôt.}

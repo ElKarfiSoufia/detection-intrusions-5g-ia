@@ -129,3 +129,17 @@ plan de contrôle se fait **sur le testbed**, qui produit du trafic normal maît
 liste des variables et des colonnes exclues, les découpages, les méthodes, les métriques et
 les critères H1–H5. Tout écart ultérieur sera consigné comme amendement daté, et les
 résultats invalides conservés, comme dans le rapport de référence du laboratoire.
+
+## 10. Amendements datés (après le gel)
+
+- **A1 (5G-NIDD, découpage)** — 29 décembre 2026. Le protocole prévoyait un découpage par
+  blocs de temps. À l'exécution, l'horodatage `StartTime` de 5G-NIDD s'est révélé non
+  numérique (format `mm:ss` par fichier, sans horloge commune), et 70 % des flux de BS1 sont
+  des doublons exacts. Nous retirons donc les doublons exacts et utilisons un **découpage
+  stratifié** (chaque flux Argus est un enregistrement complet, non scindé). BS2 reste
+  intacte jusqu'à l'évaluation finale. Les résultats de H1 obtenus avec l'ancien découpage
+  (invalides) sont conservés dans l'historique.
+- **A2 (plan de contrôle, détecteur)** — 29 décembre 2026. Le protocole mentionnait un
+  autoencodeur. Le testbed ne fournit que ~120 fenêtres bénignes : un **détecteur PCA
+  robuste** (plus adapté aux petits échantillons) est utilisé sur le plan de contrôle.
+  L'autoencodeur reste employé sur le plan utilisateur (H3), où les données sont abondantes.

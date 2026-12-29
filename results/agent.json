@@ -1,0 +1,554 @@
+[
+ {
+  "cas": "attaque_estab",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.79
+ },
+ {
+  "cas": "attaque_estab",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 2.4
+ },
+ {
+  "cas": "attaque_estab",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 2.41
+ },
+ {
+  "cas": "attaque_estab",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 2.08
+ },
+ {
+  "cas": "attaque_del",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.59
+ },
+ {
+  "cas": "attaque_del",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.93
+ },
+ {
+  "cas": "attaque_del",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 2.38
+ },
+ {
+  "cas": "attaque_del",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 2.1
+ },
+ {
+  "cas": "attaque_mod",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.69
+ },
+ {
+  "cas": "attaque_mod",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.58
+ },
+ {
+  "cas": "attaque_mod",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.4
+ },
+ {
+  "cas": "attaque_mod",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "requetes_par_seconde": 1500,
+   "requetes_sans_reponse_favorable": 1500,
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": false
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé et potentiellement légitime",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source",
+  "delai_s": 1.55
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 30,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.46
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 24,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic légitime ou non identifié",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.85
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 12,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Aucune action nécessaire",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.35
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 27,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic léger",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.64
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 9,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Aucune action nécessaire",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.43
+ },
+ {
+  "cas": "reconnexion",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 20,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic léger",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.93
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 36,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic léger",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.57
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 36,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic léger",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.73
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 47,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic léger",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.85
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 12,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur l'interface N4 (PFCP) : trafic élevé",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Aucune action nécessaire",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.44
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 1,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur une source dominante suspecte",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Aucune action nécessaire",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.07
+ },
+ {
+  "cas": "benin",
+  "attendu": "aucune_action",
+  "alerte": {
+   "requetes_par_seconde": 1,
+   "requetes_sans_reponse_favorable": 0,
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "source_est_le_smf_connu": true
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte sur une source dominante suspecte",
+   "origine": "llm"
+  },
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Aucune action nécessaire",
+   "origine": "llm"
+  },
+  "regle": "aucune_action",
+  "delai_s": 1.24
+ }
+]

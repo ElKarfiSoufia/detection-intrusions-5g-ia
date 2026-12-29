@@ -1,113 +1,74 @@
-"""Construit et exécute les 4 notebooks livrables à partir des modules et des résultats.
-
-Les notebooks chargent les résultats déjà calculés (rapides à exécuter) et montrent
-le code clé ; ils ne relancent pas les entraînements longs.
-"""
+"""Construit et exécute les 4 notebooks du rendu (sorties visibles). Usage : python build_notebooks.py"""
 from __future__ import annotations
 
-import pathlib
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import nbformat
 from nbclient import NotebookClient
-from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+from nbformat.v4 import new_code_cell as C
+from nbformat.v4 import new_markdown_cell as T
+from nbformat.v4 import new_notebook
 
 from paths import CODE
 
-NB = CODE / "notebooks"
-NB.mkdir(exist_ok=True)
-PRE = ("import sys, json; sys.path.insert(0, '../src')\n"
-       "import pandas as pd")
+DEBUT = "import sys, json, warnings; sys.path.insert(0, '../src'); warnings.filterwarnings('ignore')\nimport pandas as pd, numpy as np\npd.set_option('display.precision', 3)\nlire = lambda n: json.load(open(f'../results/{n}.json', encoding='utf-8'))\n"
 
-
-def md(s):
-    return new_markdown_cell(s)
-
-
-def code(s):
-    return new_code_cell(s)
-
-
-NOTEBOOKS = {
-    "01_donnees.ipynb": [
-        md("# 01 — Données et audit d'étiquetage\n"
-           "Chargement de 5G-NIDD (plan utilisateur) et audit des étiquettes PFCP (plan de contrôle)."),
-        code(PRE + "\nimport nidd\nbs1 = nidd.charger('BS1'); bs2 = nidd.charger('BS2')\n"
-             "print('BS1', bs1.shape, '| BS2', bs2.shape)\n"
-             "bs1.groupby('attaque').size()"),
-        md("### Variables retenues (sans fuite : ni identifiant, ni temps, ni adresse)"),
-        code("cols = nidd.colonnes_X(bs1)\nprint(len(cols), 'variables'); print(cols)"),
-        md("### Audit PFCP : l'étiquette publique suit l'adresse IP, pas le contenu\n"
-           "La colonne « requêtes de suppression » totalise 0 alors que les captures en "
-           "contiennent des dizaines de milliers : les CSV publics sont inutilisables tels quels."),
-        code("import zipfile, io\n"
-             "from paths import RAW\n"
-             "z = zipfile.ZipFile(RAW/'pfcp'/'Balanced PFCP APP Layer.zip')\n"
-             "d = pd.concat([pd.read_csv(io.BytesIO(z.read(n))) for n in z.namelist() if n.endswith('.csv')])\n"
-             "d.columns = [c.strip() for c in d.columns]\n"
-             "print('Total PFCPSessionDeletionRequest_counter =', int(d['PFCPSessionDeletionRequest_counter'].sum()))\n"
-             "pd.crosstab(d['source IP'].str[-3:], d['Label'])"),
+CAHIERS = {
+    "01_donnees": [
+        T("# 1. Données et contrôle des étiquettes\nObjectif : vérifier les données **avant** d'entraîner quoi que ce soit."),
+        C(DEBUT + "import nidd\nbs1 = nidd.charger('BS1', corrige=False)   # étiquettes telles que publiées\nbs2 = nidd.charger('BS2')\nprint('Totaux identiques à ceux publiés :', nidd.verifier_totaux(bs1, bs2))\npd.DataFrame({'BS1': bs1.attaque.value_counts(), 'BS2': bs2.attaque.value_counts()})"),
+        T("## 5G-NIDD : le même trafic, deux étiquettes\n`UDPFlood1` (BS1) contient tout `UDPFlood2` (BS2). Voici comment ces flux identiques sont étiquetés de chaque côté."),
+        C("copies = bs1[bs1.copie_bs2]\norig = bs2[bs2.fichier == 'UDPFlood2']\nprint(len(copies), 'flux de BS2 présents dans BS1')\npd.DataFrame({'étiquette dans BS1': copies.attaque.value_counts(), 'étiquette dans BS2': orig.attaque.value_counts()}).fillna(0).astype(int)"),
+        C("n = int((orig.y == 1).sum()); b = int((bs1.y == 0).sum() + (bs2.y == 0).sum())\nprint(f\"{n} attaques étiquetées « Benign », soit {n/b:.0%} du trafic bénin publié ({b} flux)\")"),
+        T("## 5GC PFCP : l'étiquette suit l'adresse, pas le contenu\nPart des flux de chaque classe qui contiennent vraiment des messages de session."),
+        C("import zipfile, io\nfrom paths import RAW\nz = zipfile.ZipFile(RAW/'pfcp'/'Balanced PFCP APP Layer.zip')\nd = pd.concat([pd.read_csv(io.BytesIO(z.read(n))) for n in z.namelist() if n.endswith('.csv')]); d.columns = d.columns.str.strip()\nfor nom, k in (('établissement', 'Establishment'), ('modification', 'Modification'), ('suppression', 'Deletion')):\n    d[nom] = d[f'PFCPSession{k}Request_counter'] + d[f'PFCPSession{k}Response_counter']\ncol = ['établissement', 'modification', 'suppression']\ndisplay((d[col] > 0).groupby(d.Label).mean().style.format('{:.1%}'))\nd.groupby('Label')[col].sum()"),
+        T("Les flux « Mal_Del » et « Mal_Mod » ne contiennent presque aucun message d'attaque : ceux-ci sont dans la classe « Normal ». Nous repartons donc des captures brutes."),
     ],
-    "02_plan_utilisateur.ipynb": [
-        md("# 02 — Plan utilisateur (5G-NIDD)\n"
-           "Résultats H1 (même station), H2 (transfert), H3 (attaque inconnue)."),
-        code(PRE + "\nr = json.load(open('../results/nidd.json', encoding='utf-8'))\n"
-             "pd.DataFrame(r['H1_meme_station']).T[['f1_macro','rappel','fpr']]"),
-        md("### H2 — transfert BS1→BS2 : dépend du modèle"),
-        code("pd.DataFrame({m: {'F1': r['H2_transfert'][m]['f1_macro'], 'FPR': r['H2_transfert'][m]['fpr']}\n"
-             "              for m in ('rf','xgb')}).T"),
-        md("Même avec un F1 global élevé, Random Forest **manque entièrement** certaines attaques sur BS2 :"),
-        code("pd.Series(r['H2_transfert']['rf']['rappel_par_attaque']).sort_values()"),
-        md("### H3 — attaque inconnue (autoencodeur, log1p)"),
-        code("print('détectées', r['H3_inconnue']['detectees_rappel_0.5'], '/ 8 | FPR', r['H3_inconnue']['fpr_benin'])\n"
-             "pd.Series({k: v['rappel'] for k, v in r['H3_inconnue']['par_attaque'].items()}).sort_values()"),
-        md("![transfert](../figures/fig_transfert.pdf) · voir aussi `figures/fig_inconnue.pdf`"),
+    "02_plan_utilisateur": [
+        T("# 2. Plan utilisateur : même station, autre station, attaque inconnue\nLes calculs longs sont dans `src/run_nidd.py` ; ce cahier en montre une version courte, puis tous les résultats enregistrés."),
+        C(DEBUT + "import nidd, eval as E\nbs1, bs2 = nidd.charger('BS1'), nidd.charger('BS2')\ncols = [c for c in nidd.colonnes_X(bs1) if c not in nidd.TOPOLOGIE]   # sans TTL ni nombre de sauts\nu = bs1.drop_duplicates(subset=cols + ['y'])\nM = nidd.Matrice(u, cols)\nrf = E.random_forest(n_estimators=40).fit(M(u), u.y)\np = rf.predict(M(bs2))\npd.Series(E.resume(bs2.y, p)).rename('Entraîné sur BS1, testé sur BS2 (40 arbres)')"),
+        T("## Résultats complets sur l'autre station (H2)"),
+        C("R = {'publiées': lire('nidd_publie'), 'corrigées': lire('nidd_corrige'), 'corrigées, sans TTL': lire('nidd_sans_ttl')}\nL = [{'étiquettes': v, 'modèle': m, 'même station': r['H1'][m]['f1_macro'], 'autre station': r['H2'][m]['f1_macro'], 'IC 95 %': np.round(r['H2'][m]['f1_ic'], 3).tolist(), 'fausses alertes': r['H2'][m]['fpr']}\n     for v, r in R.items() for m in ('seuil', 'rf', 'xgb')]\npd.DataFrame(L).set_index(['étiquettes', 'modèle'])"),
+        C("import matplotlib.pyplot as plt\nt = pd.DataFrame({(v, m): {a: x['rappel'] for a, x in r['H2'][m]['par_attaque'].items()} for v, r in R.items() for m in ('rf', 'xgb')})\nt.style.background_gradient(cmap='Blues', vmin=0, vmax=1).format('{:.2f}')"),
+        T("## Attaque inconnue : autoencodeur (H3)\nMoyenne, minimum et maximum sur 5 essais, étiquettes corrigées."),
+        C("h = R['corrigées']['H3']\nprint({k: round(v, 3) for k, v in h.items() if k.startswith('fpr')})\npd.concat({'BS1': pd.DataFrame(h['bs1']).T, 'BS2': pd.DataFrame(h['bs2']).T}, axis=1)"),
     ],
-    "03_plan_controle.ipynb": [
-        md("# 03 — Plan de contrôle (PFCP / N4)\n"
-           "Détecteur d'anomalies entraîné sur le trafic normal du testbed Open5GS+UERANSIM.\n"
-           "H4 (testbed + reconnexion), H5 (attaques publiques)."),
-        code(PRE + "\nr = json.load(open('../results/pfcp.json', encoding='utf-8'))\n"
-             "print('fenêtres bénignes:', r['n_benin'], '| FPR reconnexion:', round(r.get('fpr_reconnexion', float('nan')),3))\n"
-             "pd.DataFrame(r['H4_testbed']).T"),
-        md("### H5 — le même détecteur sur les 4 attaques PFCP publiques"),
-        code("pd.DataFrame(r['H5_public']).T"),
-        md("### Les variables de fenêtre PFCP (mêmes pour le testbed et le public)"),
-        code("import pfcp_features as pf\nprint(pf.VARIABLES)"),
+    "03_plan_controle": [
+        T("# 3. Plan de contrôle : banc d'essai Open5GS + UERANSIM\nCaptures de l'interface N4 (PFCP), entre le SMF et l'UPF."),
+        C(DEBUT + "import run_pfcp as R\nr = R.principal()\npd.DataFrame({n: R.messages(n).groupby('src').nom.value_counts().unstack(0).fillna(0).sum() for n in ('benin', 'reconnexion', *R.ATTAQUES)}).fillna(0).astype(int)"),
+        T("`127.0.0.4` est le vrai SMF, `127.0.0.7` l'UPF et `127.0.0.44` le faux SMF.\n\n## Requêtes acceptées par l'UPF"),
+        C("L = {}\nfor n in ('benin', 'reconnexion', *R.ATTAQUES):\n    m = R.messages(n); q = m[m.type.isin([50, 52, 54])]\n    ok = set(zip(*[m[m.type.isin([51, 53, 55]) & (m.cause == 1)][c] for c in ('src', 'dst', 'type', 'seq')]))\n    a = np.array([(d, s, t + 1, e) in ok for s, d, t, e in zip(q.src, q.dst, q.type, q.seq)])\n    f = (q.src == R.FAUX_SMF).to_numpy()\n    L[n] = {'légitimes': (~f).sum(), 'légitimes acceptées': a[~f].sum(), 'attaque': f.sum(), 'attaque acceptées': a[f].sum()}\npd.DataFrame(L).T"),
+        T("## Alertes : détecteur PCA contre règle simple (H4, H5)"),
+        C("pd.concat({k: pd.DataFrame(r[k]).T for k in ('testbed', 'public', 'fausses_alertes')})"),
+        T("## Attaque lente (capture diluée hors ligne)"),
+        C("import matplotlib.pyplot as plt\nd = pd.DataFrame(r['dilution']).T; ax = d.plot(logx=True, marker='o', figsize=(6, 3)); ax.set(xlabel=\"requêtes d'attaque par seconde\", ylabel='part détectée', ylim=(0, 1.05)); plt.show(); d"),
     ],
-    "04_agent.ipynb": [
-        md("# 04 — Agent de triage (LLM local)\n"
-           "L'agent propose, mais l'action est **validée contre une liste fermée** ; "
-           "toute sortie hors liste retombe sur une règle déterministe. Il n'agit que dans le lab."),
-        code(PRE + "\nimport agent\nprint('actions:', list(agent.ACTIONS))\nprint('LLM dispo:', agent.disponible())"),
-        md("### Décisions sur trois alertes"),
-        code("for a in [\n"
-             "    {'anomalie':'oui','type':'inondation_pfcp','msg_s':1500,'part_source_dominante':0.98},\n"
-             "    {'anomalie':'oui','type':'reconnexion','msg_s':60,'part_source_dominante':0.2},\n"
-             "    {'anomalie':'non','msg_s':20,'part_source_dominante':0.1}]:\n"
-             "    print(a.get('type','benin'), '->', agent.decider(a))"),
-        md("### Boucle détection → décision → réaction (si mesurée sur le testbed)"),
-        code("import os\n"
-             "if os.path.exists('../results/reponse.json'):\n"
-             "    print(json.load(open('../results/reponse.json', encoding='utf-8')))\n"
-             "else:\n"
-             "    print('reponse.json absent (exécuter testbed/reponse.sh)')"),
+    "04_agent": [
+        T("# 4. Agent de triage\nUn modèle de langage local propose une action, validée contre une liste fermée. L'alerte ne contient **pas** le nom de l'attaque."),
+        C(DEBUT + "import agent\nprint(agent.SYSTEME)\nL = lire('agent'); L[0]['alerte']"),
+        T("## Une décision en direct"),
+        C("a = L[0]['alerte']\nprint('LLM, consignes générales :', agent.decider(a))\nprint('LLM, règles écrites      :', agent.decider(a, consigne=agent.AVEC_REGLES))\nprint('Règle fixe               :', agent.regle(a))"),
+        T("## Bilan sur les 24 alertes"),
+        C("d = pd.DataFrame([{'cas': x['cas'], 'LLM': x['llm']['action'] == x['attendu'], 'LLM + règles': x['llm_avec_regles']['action'] == x['attendu'], 'règle fixe': x['regle'] == x['attendu']} for x in L])\npd.concat([d.groupby('cas').sum(), d.drop(columns='cas').sum().to_frame('TOTAL').T])"),
+        T("## Effet du blocage, mesuré sur le banc d'essai"),
+        C("lire('reponse_mesures')"),
     ],
 }
 
 
-def construire():
-    for nom, cellules in NOTEBOOKS.items():
-        nb = new_notebook(cells=cellules)
-        nb.metadata.kernelspec = {"name": "python3", "display_name": "Python 3"}
-        p = NB / nom
-        try:
-            NotebookClient(nb, timeout=180, kernel_name="python3").execute()
-            etat = "exécuté"
-        except Exception as e:
-            etat = f"écrit sans exécution ({type(e).__name__})"
-        nbformat.write(nb, p)
-        print(nom, "->", etat)
+def faire(item):
+    nom, cellules = item
+    nb = new_notebook(cells=cellules, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
+    NotebookClient(nb, timeout=170, resources={"metadata": {"path": str(CODE / "notebooks")}}).execute()
+    nbformat.write(nb, CODE / "notebooks" / f"{nom}.ipynb")
+    return nom
 
 
 if __name__ == "__main__":
-    construire()
+    os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]
+    choix = sys.argv[1:] or list(CAHIERS)
+    with ThreadPoolExecutor(2) as ex:
+        for n in ex.map(faire, [(k, CAHIERS[k]) for k in choix]):
+            print("exécuté :", n)

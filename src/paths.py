@@ -1,7 +1,7 @@
 """Localise les données brutes et les sorties, dans le worktree comme dans la copie principale.
 
 Les données brutes (volumineuses, ignorées par Git) sont lues là où elles existent ;
-les sorties (processed, results, figures) sont écrites à côté du code, donc versionnées.
+les sorties (processed, results) sont écrites à côté du code, donc versionnées.
 """
 import os
 import pathlib
@@ -22,6 +22,5 @@ def _dossier_data():
 RAW = _dossier_data()
 PROC = CODE / "data" / "processed"
 RESULTATS = CODE / "results"
-FIGURES = CODE / "figures"
-for _d in (PROC, RESULTATS, FIGURES):
+for _d in (PROC, RESULTATS):
     _d.mkdir(parents=True, exist_ok=True)

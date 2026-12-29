@@ -81,16 +81,23 @@ def principal(variante):
     b = u[u["y"] == 0]
     runs = []
     for g in GRAINES:
-        tr, va, tb = np.split(b.sample(frac=1, random_state=g), [int(.6 * len(b)), int(.8 * len(b))])
+        m = b.sample(frac=1, random_state=g)
+        i, j = int(.6 * len(m)), int(.8 * len(m))
+        tr, va, tb = m.iloc[:i], m.iloc[i:j], m.iloc[j:]
         M = nidd.Matrice(tr, cols)
         det = Detecteur(epoques=30, graine=g).fit(M(tr))
         s = float(np.percentile(det.score(M(va)), 95))
         att1, ben2 = u[u["y"] == 1], bs2[bs2["y"] == 0]
+        ben2u = ben2[~ben2.duplicated(subset=cols)]  # même traitement que BS1
         runs.append({"fpr_bs1": float((det.score(M(tb)) > s).mean()), "fpr_bs2": float((det.score(M(ben2)) > s).mean()),
+                     "fpr_bs1_tous": float((det.score(M(bs1[bs1["y"] == 0])) > s).mean()),
+                     "fpr_bs2_uniques": float((det.score(M(ben2u)) > s).mean()),
                      "bs1": {k: v["rappel"] for k, v in par_attaque(att1, det.score(M(att1)) > s).items()},
                      "bs2": {k: v["rappel"] for k, v in par_attaque(bs2, det.score(X2) > s).items()}})
     moy = lambda f: float(np.mean([f(r) for r in runs]))
-    res["H3"] = {"graines": len(runs), "fpr_bs1": moy(lambda r: r["fpr_bs1"]), "fpr_bs2": moy(lambda r: r["fpr_bs2"])}
+    res["H3"] = {"graines": len(runs), "fpr_bs1": moy(lambda r: r["fpr_bs1"]), "fpr_bs2": moy(lambda r: r["fpr_bs2"]),
+                 "fpr_bs1_tous": moy(lambda r: r["fpr_bs1_tous"]),
+                 "fpr_bs2_uniques": moy(lambda r: r["fpr_bs2_uniques"])}
     for st in ("bs1", "bs2"):
         res["H3"][st] = {a: {"moy": moy(lambda r: r[st][a]), "min": min(r[st][a] for r in runs),
                              "max": max(r[st][a] for r in runs)} for a in runs[0][st]}

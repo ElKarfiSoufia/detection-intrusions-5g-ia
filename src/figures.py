@@ -1,7 +1,6 @@
-"""Génère les figures du rapport, en PDF vectoriel, lisibles en noir et blanc.
+"""Génère les figures du rapport en PDF vectoriel, lisibles en noir et blanc.
 
-Palette validée (daltonisme + impression N&B) : bleu, orange, vert d'eau, avec en plus
-des marqueurs/hachures pour ne pas dépendre de la couleur seule.
+Palette validée (daltonisme) : bleu, orange, vert d'eau ; hachures ou marqueurs en plus de la couleur.
 """
 from __future__ import annotations
 
@@ -12,145 +11,113 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
-from paths import FIGURES, PROC, RESULTATS
+from paths import CODE, RESULTATS
 
-BLEU, ORANGE, AQUA, GRIS = "#257de0", "#f47230", "#00b894", "#9c9c9c"
-plt.rcParams.update({"font.size": 10, "font.family": "DejaVu Sans", "axes.spines.top": False,
-                     "axes.spines.right": False, "axes.grid": True, "grid.color": "#e7e7e7",
-                     "grid.linewidth": 0.6, "figure.dpi": 120})
+BLEU, ORANGE, AQUA, GRIS, ENCRE = "#257de0", "#f47230", "#00b894", "#666666", "#191919"
+SORTIE = CODE / "rapport" / "figures"
+SORTIE.mkdir(parents=True, exist_ok=True)
+plt.rcParams.update({"font.size": 9.5, "font.family": "DejaVu Sans", "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.edgecolor": "#c2c2c2", "xtick.color": GRIS, "ytick.color": GRIS, "axes.labelcolor": GRIS,
+                     "grid.color": "#e7e7e7", "grid.linewidth": 0.7, "axes.axisbelow": True, "pdf.fonttype": 42})
+NOMS = {"HTTPFlood": "Inondation HTTP", "ICMPFlood": "Inondation ICMP", "SYNFlood": "Inondation SYN", "UDPFlood": "Inondation UDP",
+        "SlowrateDoS": "DoS lent", "SYNScan": "Balayage SYN", "TCPConnectScan": "Balayage TCP Connect", "UDPScan": "Balayage UDP"}
+fr = lambda x, d=2: f"{x:.{d}f}".replace(".", ",")
+virgule = plt.FuncFormatter(lambda x, _: f"{x:g}".replace(".", ","))
 
 
-def _save(fig, nom):
+def lire(nom):
+    return json.loads((RESULTATS / nom).read_text(encoding="utf-8"))
+
+
+def sauver(fig, nom):
     fig.tight_layout()
-    fig.savefig(FIGURES / nom, bbox_inches="tight")
+    fig.savefig(SORTIE / nom, bbox_inches="tight")
     plt.close(fig)
-    print("écrit", nom)
 
 
-def fig_archi():
-    fig, ax = plt.subplots(figsize=(8.2, 3.6))
-    ax.axis("off")
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 5)
+def architecture():
+    fig, ax = plt.subplots(figsize=(8.4, 3.3))
+    ax.axis("off"); ax.set_xlim(0, 10.6); ax.set_ylim(0, 4.4)
 
-    def boite(x, y, w, h, texte, c=BLEU):
-        ax.add_patch(plt.Rectangle((x, y), w, h, fc="white", ec=c, lw=1.6, zorder=2))
-        ax.text(x + w / 2, y + h / 2, texte, ha="center", va="center", fontsize=9, zorder=3)
+    def boite(x, y, l, h, t, c):
+        ax.add_patch(plt.Rectangle((x, y), l, h, fc="white", ec=c, lw=1.6))
+        ax.text(x + l / 2, y + h / 2, t, ha="center", va="center", fontsize=8.6, color=ENCRE, linespacing=1.35)
 
-    def fleche(x1, y1, x2, y2):
-        ax.annotate("", (x2, y2), (x1, y1), arrowprops=dict(arrowstyle="-|>", color=GRIS, lw=1.4))
+    def fleche(a, b):
+        ax.annotate("", b, a, arrowprops=dict(arrowstyle="-|>", color=GRIS, lw=1.3, shrinkA=0, shrinkB=0))
 
-    boite(0.2, 3.5, 2.3, 1.1, "5G-NIDD\n(plan utilisateur)", AQUA)
-    boite(0.2, 2.0, 2.3, 1.1, "PFCP public\n(plan contrôle)", AQUA)
-    boite(0.2, 0.5, 2.3, 1.1, "Testbed\nOpen5GS+UERANSIM", ORANGE)
-    boite(3.4, 3.4, 2.6, 1.2, "Supervisé\n(RF, XGBoost)", BLEU)
-    boite(3.4, 1.9, 2.6, 1.1, "Autoencodeur\n(attaque inconnue)", BLEU)
-    boite(3.4, 0.5, 2.6, 1.1, "Détecteur PCA\n(anomalie N4)", BLEU)
-    boite(6.9, 2.0, 2.7, 1.6, "Agent IA local\n(LLM, liste fermée\nde contre-mesures)", ORANGE)
-    for y in (4.05, 2.55):
-        fleche(2.5, y, 3.4, y if y > 3 else 2.45)
-    fleche(2.5, 1.05, 3.4, 1.05)
-    fleche(2.5, 1.2, 3.4, 2.3)
-    for y in (4.0, 2.45, 1.05):
-        fleche(6.0, y if y < 3 else 4.0, 6.9, 2.8)
-    fleche(8.2, 2.0, 8.2, 1.0)
-    ax.text(8.25, 0.75, "réaction (lab)", ha="center", fontsize=8, color=GRIS)
-    _save(fig, "fig_archi.pdf")
+    for y, t in ((3.9, "PLAN UTILISATEUR"), (1.85, "PLAN DE CONTRÔLE")):
+        ax.text(0, y + .22, t, fontsize=7.6, color=GRIS, weight="bold")
+    boite(0, 2.75, 2.3, 1.1, "Flux 5G-NIDD\nstations BS1 et BS2", AQUA)
+    boite(3.1, 2.75, 3.1, 1.1, "RF, XGBoost : attaques connues\nautoencodeur : inconnues", BLEU)
+    boite(0, .95, 2.3, .75, "Captures PFCP\npubliques", AQUA)
+    boite(0, .05, 2.3, .75, "Testbed Open5GS\n+ UERANSIM", AQUA)
+    boite(3.1, .35, 3.1, 1.1, "Extracteur PFCP commun\ndétecteur PCA + règle simple", BLEU)
+    boite(7.1, 1.5, 3.4, 1.35, "Triage de l'alerte\nrègle fixe ou LLM local,\nliste fermée d'actions", ORANGE)
+    fleche((2.3, 3.3), (3.1, 3.3)); fleche((2.3, 1.32), (3.1, 1.05)); fleche((2.3, .42), (3.1, .75))
+    fleche((6.2, 3.3), (7.1, 2.5)); fleche((6.2, .9), (7.1, 1.85)); fleche((8.8, 1.5), (8.8, .72))
+    ax.text(8.8, .45, "pare-feu du testbed", ha="center", fontsize=8.4, color=GRIS)
+    sauver(fig, "fig_archi.pdf")
 
 
-def fig_transfert():
-    f = RESULTATS / "nidd.json"
-    if not f.exists():
-        return
-    d = json.loads(f.read_text(encoding="utf-8"))
-    modeles = ["rf", "xgb"]
-    noms = {"rf": "Random Forest", "xgb": "XGBoost"}
-    h1 = [d["H1_meme_station"][m]["f1_macro"] for m in modeles]
-    h2 = [d["H2_transfert"][m]["f1_macro"] for m in modeles]
-    e1 = [[d["H1_meme_station"][m]["f1_macro"] - d["H1_meme_station"][m]["f1_ic"][0] for m in modeles],
-          [d["H1_meme_station"][m]["f1_ic"][1] - d["H1_meme_station"][m]["f1_macro"] for m in modeles]]
-    e2 = [[d["H2_transfert"][m]["f1_macro"] - d["H2_transfert"][m]["f1_ic"][0] for m in modeles],
-          [d["H2_transfert"][m]["f1_ic"][1] - d["H2_transfert"][m]["f1_macro"] for m in modeles]]
-    x = np.arange(len(modeles))
-    fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    ax.bar(x - 0.2, h1, 0.38, yerr=e1, capsize=3, color=BLEU, label="Même station (BS1→BS1)")
-    ax.bar(x + 0.2, h2, 0.38, yerr=e2, capsize=3, color=ORANGE, hatch="//",
-           edgecolor="white", label="Autre station (BS1→BS2)")
-    for xi, (a, b) in enumerate(zip(h1, h2)):
-        ax.text(xi - 0.2, a + 0.02, f"{a:.2f}".replace(".", ","), ha="center", fontsize=8)
-        ax.text(xi + 0.2, b + 0.02, f"{b:.2f}".replace(".", ","), ha="center", fontsize=8)
-    ax.axhline(0.80, ls="--", lw=1.2, color=GRIS)
-    ax.text(len(modeles) - 0.5, 0.81, "seuil H2 = 0,80", fontsize=8, color=GRIS, ha="right")
-    ax.set_xticks(x)
-    ax.set_xticklabels([noms[m] for m in modeles])
-    ax.set_ylabel("F1 macro")
-    ax.set_ylim(0, 1.05)
-    ax.legend(fontsize=8, loc="lower left")
-    _save(fig, "fig_transfert.pdf")
+def transfert():
+    p, c = lire("nidd_publie.json"), lire("nidd_corrige.json")
+    M = [("seuil", "Seuil simple"), ("rf", "Random Forest"), ("xgb", "XGBoost")]
+    S = [("Même station (étiquettes corrigées)", c["H1"], BLEU, ""), ("Autre station, étiquettes publiées", p["H2"], ORANGE, "////"),
+         ("Autre station, étiquettes corrigées", c["H2"], AQUA, "")]
+    fig, ax = plt.subplots(figsize=(7.2, 3.3))
+    for i, (nom, d, coul, hach) in enumerate(S):
+        v = np.array([d[m]["f1_macro"] for m, _ in M]); ic = np.array([d[m]["f1_ic"] for m, _ in M])
+        x = np.arange(3) + (i - 1) * .27
+        ax.bar(x, v, .25, color=coul, hatch=hach, edgecolor="white", linewidth=0, label=nom,
+               yerr=np.clip([v - ic[:, 0], ic[:, 1] - v], 0, None), error_kw=dict(lw=1, ecolor=ENCRE, capsize=2.5))
+        for a, b, h in zip(x, v, ic[:, 1]):
+            ax.text(a, max(b, h) + .02, fr(b), ha="center", fontsize=8.4, color=ENCRE)
+    ax.axhline(.8, color=GRIS, lw=1.2, ls=(0, (6, 4)), zorder=0); ax.text(2.52, .8, "critère\nH2 : 0,80", fontsize=8, color=GRIS, va="center")
+    ax.set_xticks(range(3), [n for _, n in M]); ax.set_ylabel("F1 macro"); ax.set_xlim(-.5, 2.5); ax.set_ylim(0, 1.12); ax.yaxis.set_major_formatter(virgule); ax.grid(axis="y")
+    ax.legend(frameon=False, fontsize=8.2, ncol=1, loc="upper center", bbox_to_anchor=(.5, 1.33))
+    sauver(fig, "fig_transfert.pdf")
 
 
-def fig_inconnue():
-    f = RESULTATS / "nidd.json"
-    if not f.exists():
-        return
-    d = json.loads(f.read_text(encoding="utf-8"))["H3_inconnue"]
-    par = d["par_attaque"]
-    o = sorted(par.items(), key=lambda kv: kv[1]["rappel"])
-    noms = [k for k, _ in o]
-    rec = [v["rappel"] for _, v in o]
-    fig, ax = plt.subplots(figsize=(6.2, 3.8))
-    couleurs = [AQUA if r >= 0.5 else GRIS for r in rec]
-    ax.barh(noms, rec, color=couleurs)
-    for i, r in enumerate(rec):
-        ax.text(r + 0.01, i, f"{r:.2f}".replace(".", ","), va="center", fontsize=8)
-    ax.axvline(0.5, ls="--", lw=1.2, color=ORANGE)
-    ax.text(0.5, len(noms) - 0.3, "rappel 0,5", color=ORANGE, fontsize=8, ha="center")
-    ax.set_xlabel("Rappel (attaque retirée de l'entraînement)")
-    ax.set_xlim(0, 1.05)
-    _save(fig, "fig_inconnue.pdf")
+def inconnue():
+    p, c = lire("nidd_publie.json")["H3"], lire("nidd_corrige.json")["H3"]
+    o = sorted(c["bs1"], key=lambda a: c["bs1"][a]["moy"])
+    fig, ax = plt.subplots(figsize=(6.6, 3.2)); y = np.arange(len(o))
+    v = np.array([c["bs1"][a]["moy"] for a in o]); lo = np.array([c["bs1"][a]["min"] for a in o]); hi = np.array([c["bs1"][a]["max"] for a in o])
+    ax.barh(y, v, .55, color=BLEU, label="étiquettes corrigées (moyenne de 5 essais, étendue)", xerr=[v - lo, hi - v], error_kw=dict(lw=1, ecolor=ENCRE, capsize=2.5))
+    ax.plot([p["bs1"][a]["moy"] for a in o], y, "D", ms=6, mfc="white", mec=ORANGE, mew=1.6, label="étiquettes publiées", zorder=5)
+    for i, a in enumerate(v): ax.text(1.07, i, fr(a), va="center", fontsize=8.4, color=ENCRE)
+    ax.text(1.07, len(o) - .35, "corrigé", fontsize=7.6, color=GRIS)
+    ax.axvline(.5, color=GRIS, lw=1.2, ls=(0, (6, 4)))
+    ax.set_yticks(y, [NOMS[a] for a in o]); ax.set_xlim(0, 1.18); ax.set_xticks(np.arange(0, 1.01, .2)); ax.xaxis.set_major_formatter(virgule); ax.set_xlabel("Rappel (trait : critère H3, 0,5)"); ax.grid(axis="x")
+    ax.legend(frameon=False, fontsize=8.2, loc="upper center", bbox_to_anchor=(.42, 1.2), ncol=2)
+    sauver(fig, "fig_inconnue.pdf")
 
 
-def fig_testbed():
-    import pfcp_features as pf
-    tb = PROC.parent / "testbed"
-    if not (tb / "benin.pcap").exists() or not (tb / "attaque_estab.pcap").exists():
-        return
-    b = pf.depuis_capture(str(tb / "benin.pcap"))
-    a = pf.depuis_capture(str(tb / "attaque_estab.pcap"))
-    if b.empty or a.empty:
-        return
-    from run_pfcp import DetecteurPCA
-    V = pf.VARIABLES
-    det = DetecteurPCA().fit(b[V].to_numpy("float32"))
-    seuil = float(np.percentile(det.score(b[V].to_numpy("float32")), 95))
-    # ligne de temps : 40 s de normal puis l'inondation
-    bb = b.tail(40).reset_index(drop=True)
-    aa = a[a.msg_s > 3 * b.msg_s.median()].reset_index(drop=True)
-    msg = np.concatenate([bb.msg_s.to_numpy(), aa.msg_s.to_numpy()])
-    sc = np.concatenate([det.score(bb[V].to_numpy("float32")), det.score(aa[V].to_numpy("float32"))])
-    t = np.arange(len(msg))
-    t0 = len(bb)
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(7.0, 4.2), sharex=True)
-    a1.plot(t, msg, color=BLEU, lw=1.8)
-    a1.axvspan(t0, len(msg), color=ORANGE, alpha=0.08)
-    a1.set_ylabel("messages PFCP / s")
-    a1.set_yscale("log")
-    a2.plot(t, sc, color=ORANGE, lw=1.8, marker="o", ms=3)
-    a2.axhline(seuil, ls="--", lw=1.2, color=GRIS)
-    a2.axvspan(t0, len(msg), color=ORANGE, alpha=0.08)
-    a2.text(1, seuil * 1.3, "seuil d'anomalie", fontsize=8, color=GRIS)
-    a2.annotate("début de l'inondation", (t0, sc.max() * 0.6), (t0 - 18, sc.max() * 0.8),
-                fontsize=8, arrowprops=dict(arrowstyle="-|>", color=GRIS))
-    a2.set_ylabel("score d'anomalie")
-    a2.set_yscale("log")
-    a2.set_xlabel("temps (fenêtres de 1 s)")
-    _save(fig, "fig_testbed.pdf")
+def debit_faible():
+    r = lire("pfcp.json"); d = {int(k): v for k, v in r["dilution"].items()}; x = sorted(d)
+    fig, ax = plt.subplots(figsize=(5.8, 2.7))
+    for k, n, coul, m in (("pca", "Détecteur PCA", BLEU, "o"), ("regle", "Règle simple", ORANGE, "s")):
+        ax.plot(x, [d[i][k] for i in x], color=coul, lw=2, marker=m, ms=6, mec="white", mew=1, label=n)
+    ax.set_xscale("log"); ax.set_xticks(x, [str(i) for i in x]); ax.minorticks_off(); ax.set_ylim(0, 1.06); ax.yaxis.set_major_formatter(virgule)
+    ax.set_xlabel("Débit de l'attaque (requêtes par seconde, échelle log)"); ax.set_ylabel("Part des secondes\nd'attaque détectées"); ax.grid(axis="y")
+    ax.legend(frameon=False, fontsize=8.4, loc="lower right")
+    sauver(fig, "fig_debit.pdf")
+
+
+def testbed():
+    r = lire("pfcp.json"); s = r["serie"]; t, m, sc, a = (np.array(s[k]) for k in ("t", "msg_s", "score", "attaque"))
+    d0, d1 = t[a].min(), t[a].max() + 1
+    fig, (h, b) = plt.subplots(2, 1, figsize=(6.8, 3.6), sharex=True)
+    for ax, v, coul in ((h, m, BLEU), (b, sc, ORANGE)):
+        ax.axvspan(d0, d1, color="#efefef", lw=0); ax.plot(t, v, color=coul, lw=1.8, marker="o", ms=3); ax.set_yscale("log"); ax.grid(axis="y")
+    h.set_ylabel("Messages\nPFCP / s"); b.set_ylabel("Score\nd'anomalie"); b.set_xlabel("Temps (s)")
+    h.text((d0 + d1) / 2, m.max() * .28, "inondation en cours", ha="center", fontsize=8.6, color=GRIS)
+    b.axhline(r["seuil"], color=GRIS, lw=1.3, ls=(0, (6, 4))); b.text(d1 - 1, r["seuil"] * 1.9, f"seuil {fr(r['seuil'], 3)}", ha="right", fontsize=8.4, color=GRIS)
+    sauver(fig, "fig_testbed.pdf")
 
 
 if __name__ == "__main__":
-    fig_archi()
-    fig_transfert()
-    fig_inconnue()
-    fig_testbed()
+    for f in (architecture, transfert, inconnue, debit_faible, testbed):
+        f(); print("ok", f.__name__)

@@ -1,63 +1,49 @@
-# Détection intelligente des cyberattaques 5G/6G par l'IA
+# Détection intelligente des cyberattaques dans les réseaux 5G/6G par l'IA
 
-Projet « Sécurité des réseaux émergents » — INPT, encadrant Pr A. Chaoub.
+Projet du module « Sécurité des réseaux émergents », INPT. Encadrant : Pr A. Chaoub.
 Auteurs : AHOULIMI Bidenim, LAZAAR El Mehdi, EL KARFI Soufia, BENSELLOUM Nizar, ABOUBAKAR Sidiki.
 
-Un détecteur d'intrusions **à deux plans** pour la 5G, évalué honnêtement : station
-croisée, attaque inconnue, et un protocole figé **avant** les résultats.
+**À lire d'abord : `rapport/main.pdf`**, puis les notebooks dans l'ordre.
 
-## Ce que fait le projet
+## Résultats en bref
 
-- **Plan utilisateur** (jeu [5G-NIDD]) : Random Forest, XGBoost et un autoencodeur, testés
-  sur une **autre** station de base (BS1→BS2) et sur des **attaques retirées** de l'entraînement.
-- **Plan de contrôle** (PFCP / interface N4) : audit et correction de l'étiquetage du jeu
-  public [5GC PFCP], puis un détecteur d'anomalies validé sur un **testbed Open5GS + UERANSIM**
-  que nous montons, avec trois attaques simulées.
-- **Agent de réaction** : un LLM local (Ollama) choisit une contre-mesure dans une **liste
-  fermée**, appliquée uniquement dans le lab.
-
-## Résultats clés
-
-| Épreuve | Résultat |
+| Question | Réponse |
 |---|---|
-| Même station (H1) | RF / XGBoost : F1 macro ≈ 1,00 (vs seuil 0,78) |
-| Transfert BS1→BS2 (H2) | RF **0,97**, XGBoost **0,68** (FPR 0,40) — dépend du modèle |
-| Angle mort (H2) | l'inondation UDP n'est **plus détectée** sur BS2 malgré un F1 global élevé |
-| Attaque inconnue (H3) | autoencodeur : **6/8** familles (FPR 0,05) |
-| Contrôle (H4/H5) | rappel ≥ 0,95 sur le testbed et les attaques publiques |
+| Les données sont-elles fiables ? | Non. 281 529 attaques UDP de 5G-NIDD sont étiquetées « Benign » (59 % du trafic bénin publié), et les CSV de 5GC PFCP sont étiquetés selon l'adresse. |
+| Un modèle marche-t-il sur une autre station ? | Oui après correction : F1 de 0,96 (Random Forest) et 0,92 sans le TTL, contre 0,39 avec les étiquettes publiées. |
+| Et face à une attaque inconnue ? | Pas de façon fiable (autoencodeur instable, trop de fausses alertes). |
+| Et sur le plan de contrôle ? | Le détecteur appris confond affluence et attaque (24 % de fausses alertes) ; une règle simple fait mieux. |
+| Un petit LLM peut-il choisir la réaction ? | Non : 0 attaque sur 12 bien traitée. La décision revient à une règle fixe. |
 
-## Organisation
+## Contenu
 
-```
-protocole/      protocole figé avant les résultats + amendements datés
-src/            modules (chargement, extracteur PFCP, modèles, figures)
-notebooks/      4 notebooks exécutés (données, plan utilisateur, plan contrôle, agent)
-testbed/        montage Open5GS+UERANSIM isolé, attaques, réaction de l'agent
-rapport/        rapport LaTeX (14 pages max, style INPT)
-results/        résultats JSON ; figures/ ; data/ (brut ignoré par Git)
-```
+| Dossier | Contenu |
+|---|---|
+| `rapport/` | Rapport LaTeX et PDF, figures |
+| `notebooks/` | 4 notebooks exécutés : données, plan utilisateur, plan de contrôle, agent |
+| `src/` | Code commun |
+| `testbed/` | Banc d'essai Open5GS + UERANSIM (WSL). À n'utiliser que dans ce lab isolé. |
+| `protocole/` | Protocole écrit avant les résultats, et ses amendements |
+| `results/` | Résultats JSON ; `invalides/` garde une version erronée pour mémoire |
+| `tests/` | Contrôles automatiques |
 
 ## Reproduire
 
-Les données brutes (CC BY 4.0) ne sont pas versionnées. Les placer dans `data/raw/` :
-`nidd/BS1_each_attack_csv.zip`, `nidd/BS2_each_attack_csv.zip` ; `pfcp/*Attack.zip`.
+Données (CC BY 4.0) à placer dans `data/raw/` :
+[5G-NIDD](https://etsin.fairdata.fi/dataset/9d13ef28-2ca7-44b0-9950-225359afac65) (`nidd/BS1_each_attack_csv.zip`, `nidd/BS2_each_attack_csv.zip`)
+et [5GC PFCP](https://zenodo.org/records/7888347) (`pfcp/*.zip`). Les captures du banc d'essai vont dans `data/testbed/`.
 
-```bash
+```powershell
 uv venv --python 3.11 .venv
-uv pip install --python .venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python .venv/Scripts/python.exe numpy pandas scikit-learn xgboost matplotlib \
-    scapy jupyterlab nbclient nbformat ipykernel pyarrow
-
-export PYTHONPATH=$PWD/src
-python src/pfcp_public.py     # fenêtres PFCP publiques (+ test aller-retour)
-python src/run_nidd.py        # H1, H2, H3  -> results/nidd.json
-# testbed (WSL, root) : bash testbed/lab.sh up ; bash testbed/scenario.sh tout ; bash testbed/reponse.sh
-python src/run_pfcp.py        # H4, H5      -> results/pfcp.json
-python src/figures.py         # figures PDF
-python src/chiffres_tex.py    # injecte les nombres dans le rapport
-python src/build_notebooks.py # notebooks exécutés
-cd rapport && pdflatex main.tex && pdflatex main.tex
+uv pip install --python .venv torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv -r requirements.txt
+.venv\Scripts\python src/pfcp_public.py            # fenêtres des captures publiques
+.venv\Scripts\python src/run_nidd.py publie        # puis : corrige, sans_ttl
+.venv\Scripts\python src/run_pfcp.py
+.venv\Scripts\python src/agent.py                  # demande Ollama et llama3.2:3b
+.venv\Scripts\python src/chiffres_tex.py           # nombres du rapport
+.venv\Scripts\python src/figures.py
+.venv\Scripts\python src/build_notebooks.py
+.venv\Scripts\python -m pytest tests
+cd rapport; pdflatex main; pdflatex main
 ```
-
-[5G-NIDD]: https://ieee-dataport.org/node/10203
-[5GC PFCP]: https://zenodo.org/records/7888347

@@ -13,3 +13,4 @@ rapport/*.synctex.gz
 data/processed/nidd_*.parquet
 data/processed/_*
 rapport/compile.log
+.pytest_cache/

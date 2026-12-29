@@ -1,7 +1,9 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[french]{babel}
+\usepackage{textcomp}
+\DeclareUnicodeCharacter{00B5}{\textmu}
+\usepackage[english,french]{babel}
 \usepackage[a4paper,margin=2.4cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -24,6 +26,8 @@
 % Titres de section en bleu INPT, comme le rapport de référence.
 \titleformat{\section}{\normalfont\Large\bfseries\color{inptblue}}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalfont\large\bfseries\color{inptblue}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus .5ex}{1ex}
+\titlespacing*{\subsection}{0pt}{1.6ex plus .4ex}{.7ex}
 \captionsetup{font=small,labelfont={bf,color=inptblue}}
 
 % En-têtes de tableau sur fond bleu : \rowcolor{inptblue} en début de ligne, \hc{} par cellule.
@@ -35,13 +39,14 @@
   fonttitle=\bfseries, title={#1}, boxrule=0.4pt, arc=1pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt, breakable}
 
-% Inclusion de figure tolérante : encadré d'attente si le PDF n'est pas encore généré.
-\newcommand{\fig}[2][\linewidth]{\IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
-  {\fbox{\parbox[c][3.2cm][c]{0.9\linewidth}{\centering\itshape figure en cours de génération}}}}
-
 \sisetup{detect-all, group-separator={\,}, output-decimal-marker={,}}
 \setlength{\parskip}{3pt}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\footnotesize\color{grisfonce}Détection intelligente des cyberattaques 5G/6G}
-\fancyhead[R]{\footnotesize\color{grisfonce}\thepage}
+\fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.8}\renewcommand{\textfraction}{.08}\renewcommand{\floatpagefraction}{.8}% tightlist
+% \input ordinaire est interdit entre deux lignes de tableau
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\newcolumntype{G}[1]{>{\raggedright\arraybackslash}p{#1}}
+\addto\captionsfrench{\def\tablename{Tableau}}

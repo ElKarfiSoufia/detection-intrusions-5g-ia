@@ -159,6 +159,11 @@ au sens strict.
   capturées sur la mauvaise interface : aucune mesure exploitable. H4 ne porte donc que sur
   les trois variantes d'inondation PFCP.
 
+- **A6 — agent et fausses alertes de H3.** Une première version de l'agent avait dans ses
+  consignes une alerte identique à celle du test : résultat écarté, agent réévalué sur 24 alertes
+  réelles, sans le nom de l'attaque. Pour H3, les fausses alertes sont données par type de flux
+  (chiffre comparé au critère) et en comptant chaque flux répété.
+
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 
 | Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |

@@ -10,14 +10,15 @@ mais « le détecteur tient-il quand on change de station de base, et face à un
 jamais vue~? ». Pour l'éviter de se tromper soi-même, le protocole, les critères de
 réussite et le code ont été figés et datés \emph{avant} tout résultat.
 
-Sur le jeu public 5G-NIDD, un modèle supervisé sépare parfaitement attaques et trafic
-normal sur une même station (F1 macro \hunXGBfone). Transféré tel quel à une \emph{autre}
-station, le résultat dépend du modèle~: Random Forest tient (\hdeuxRFfone), XGBoost
-s'effondre (\hdeuxXGBfone, avec \hdeuxXGBfpr{} de fausses alertes). Surtout, même le meilleur
-transfert cache des angles morts~: l'inondation UDP, pourtant massive, n'est plus détectée du
-tout sur la nouvelle station. Un autoencodeur entraîné sur le seul trafic normal détecte
-\htroisDet{}~des 8~familles d'attaque retirées de l'entraînement~; là encore, l'inondation UDP
-échappe au détecteur. Sur le plan de contrôle, nous montrons que
+Sur le jeu public 5G-NIDD, les modèles supervisés séparent parfaitement attaques et trafic
+normal sur une même station (F1 macro \hunXGBfone). Mais transférés tels quels à une
+\emph{autre} station, \emph{les deux} s'effondrent~: le F1 macro tombe à \hdeuxRFfone{} pour
+Random Forest et \hdeuxXGBfone{} pour XGBoost, bien en dessous du seuil visé. La cause est
+nette~: l'inondation UDP, la famille la plus massive, n'est presque plus reconnue sur la
+nouvelle station. Un autoencodeur entraîné sur le seul trafic normal détecte, lui,
+\htroisDet{}~des 8~familles d'attaque retirées de l'entraînement~--- et son unique angle mort
+est, là encore, l'inondation UDP. Le même point faible traverse donc toutes nos épreuves de
+généralisation. Sur le plan de contrôle, nous montrons que
 les étiquettes du jeu public PFCP sont erronées, reconstruisons les données depuis les
 captures brutes, et validons un détecteur d'anomalies sur un testbed Open5GS~/~UERANSIM que
 nous avons monté~; un agent IA local y choisit une contre-mesure dans une liste fermée et
@@ -37,10 +38,10 @@ detected?'' but ``does the detector hold when the base station changes, and agai
 unseen attack?''. To avoid fooling ourselves, the protocol, success criteria and code were
 frozen and dated \emph{before} any result. On the public 5G-NIDD dataset a supervised model
 separates attacks from normal traffic perfectly on one base station (macro
-F1~\hunXGBfone); transferred to \emph{another} station the outcome is model-dependent
-(Random Forest holds at \hdeuxRFfone, XGBoost collapses to \hdeuxXGBfone), and even the best
-transfer hides blind spots: the massive UDP flood is no longer detected. An autoencoder
-trained on benign traffic alone detects \htroisDet{} of 8 held-out attack families. On the control plane we show the public PFCP
+F1~\hunXGBfone); transferred to \emph{another} station \emph{both} models collapse (macro F1
+drops to \hdeuxRFfone{} for Random Forest and \hdeuxXGBfone{} for XGBoost), driven by the
+massive UDP flood no longer being recognised. An autoencoder trained on benign traffic alone
+detects \htroisDet{} of 8 held-out attack families, its only blind spot again the UDP flood. On the control plane we show the public PFCP
 labels are wrong, rebuild the data from raw captures, and validate an anomaly detector on an
 Open5GS\,/\,UERANSIM testbed we built; a local AI agent then selects a countermeasure from a
 closed list and restores service. These simulation results remain to be confirmed on real
@@ -257,33 +258,33 @@ XGBoost & \hunXGBfone & 1,00 & 0,00 & \hunXGBlat~ms\\ \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Le transfert vers une autre station dépend du modèle (H2)}
-C'est le résultat central du rapport, et il est plus subtil qu'attendu. Appliqués tels quels à
-BS2, les deux modèles ne se comportent pas pareil (figure~\ref{fig:transfert})~: Random Forest
-\emph{tient} (F1 macro \hdeuxRFfone), tandis que XGBoost \emph{s'effondre} (\hdeuxXGBfone), en
-classant près de \hdeuxXGBfpr{} du trafic normal comme attaque. Le modèle le plus souple sur sa
-station d'origine est donc le moins robuste ailleurs~: la généralisation dépend plus du choix du
-modèle que de la performance brute. \textbf{H2} ($\ge 0{,}80$) est donc \emph{vérifiée pour
-Random Forest, mise en défaut pour XGBoost}.
+\subsection{Mais les deux modèles s'effondrent sur une autre station (H2)}
+C'est le résultat central du rapport. Appliqués tels quels à BS2, \emph{les deux} modèles
+chutent brutalement (figure~\ref{fig:transfert})~: le F1 macro tombe à \hdeuxRFfone{} pour
+Random Forest et \hdeuxXGBfone{} pour XGBoost, très loin du \num{1,00} obtenu sur la même
+station. Aucun ne satisfait \textbf{H2} ($\ge 0{,}80$)~: un détecteur entraîné sur une station
+ne se transporte pas sur une autre. Ce que les modèles avaient appris était, pour une bonne
+part, propre à la station d'entraînement.
 
 \begin{figure}[h]\centering
 \fig[0.72\linewidth]{figures/fig_transfert.pdf}
 \caption{F1 macro sur la même station (BS1$\to$BS1) puis sur une autre (BS1$\to$BS2), avec
-intervalle de confiance à 95~\%. XGBoost perd 0,32 point en changeant de station, Random Forest
-à peine 0,03.}
+intervalle de confiance à 95~\%. La chute, de près de \num{1,00} à moins de \num{0,65}, mesure la
+dépendance au site.}
 \label{fig:transfert}
 \end{figure}
 
-\paragraph{Un bon score global cache des angles morts.} Le F1 de \hdeuxRFfone{} de Random Forest
-est rassurant\dots{} jusqu'à ce qu'on regarde \emph{par attaque} (tableau~\ref{tab:transatt})~:
-l'inondation UDP, la plus massive, n'est \textbf{plus détectée du tout} sur BS2 (rappel nul), et
-le balayage TCP~Connect presque pas. Le score global reste élevé parce que le trafic normal et
-les autres attaques dominent en nombre. C'est l'illustration même du piège de la généralisation~:
-une métrique agrégée flatteuse peut masquer la disparition complète d'une classe entière.
+\paragraph{La cause~: une famille entière devient invisible.} Le détail \emph{par attaque}
+(tableau~\ref{tab:transatt}) montre d'où vient la chute~: sur BS2, Random Forest reconnaît encore
+la plupart des familles, mais l'inondation UDP --- de loin la plus nombreuse --- n'est
+\textbf{plus détectée du tout} (rappel nul), et le balayage TCP~Connect presque pas. Comme
+l'inondation UDP domine le trafic malveillant de BS2, sa disparition fait s'effondrer le score
+global. C'est l'illustration même du piège de la généralisation~: les flux d'une attaque
+massive diffèrent juste assez d'une station à l'autre pour que le modèle ne les reconnaisse plus.
 
 \begin{table}[h]\centering\small
-\caption{H2 — rappel de Random Forest \emph{par attaque} sur BS2 (station non vue). Deux familles
-s'effondrent malgré un F1 global de \hdeuxRFfone.}
+\caption{H2 — rappel de Random Forest \emph{par attaque} sur BS2 (station non vue). L'inondation
+UDP et le balayage TCP~Connect disparaissent.}
 \label{tab:transatt}
 \begin{tabular}{lcccccccc}\toprule
 \rowcolor{inptblue}\hc{Attaque} & \hc{HTTP} & \hc{ICMP} & \hc{SYN fl.} & \hc{SYN sc.} &
@@ -297,11 +298,11 @@ Entraîné sur le seul trafic bénin de BS1, l'autoencodeur signale une anomalie
 reconstruit mal. Chaque famille est retirée de l'entraînement à tour de rôle
 (figure~\ref{fig:inconnue})~: il en détecte \htroisDet{} sur 8 (rappel $\ge 0{,}5$), à un taux
 de fausses alertes de \htroisFPR{} sur le trafic normal. \textbf{H3} ($\ge 5$ familles) est donc
-vérifiée. Les balayages et le déni de service lent, qui modifient nettement la forme des flux,
-sont bien repérés~; en revanche l'inondation UDP échappe encore (rappel nul) et l'inondation ICMP
-reste faible. Fait notable~: l'inondation UDP est le \emph{même} angle mort qu'au transfert de
-station~--- très régulière, elle se reconstruit trop bien pour être jugée anormale. L'anomalie
-étend donc la couverture, sans tout résoudre.
+vérifiée. Les balayages, le déni de service lent et même l'inondation ICMP, qui modifient
+nettement la forme des flux, sont bien repérés~; \emph{seule} l'inondation UDP échappe
+(rappel nul). Fait notable~: c'est le \emph{même} angle mort qu'au transfert de station~---
+massive et très régulière, elle se reconstruit trop bien pour être jugée anormale. L'anomalie
+étend donc la couverture, sans combler cette faille.
 
 \begin{figure}[h]\centering
 \fig[0.85\linewidth]{figures/fig_inconnue.pdf}

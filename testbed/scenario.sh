@@ -23,21 +23,21 @@ ue_pool(){ # ue_pool <n> : démarre n UE légitimes (IMSI provisionnés)
 }
 ue_pool_stop(){ kill "$(cat $B/cap/pool.pid 2>/dev/null)" 2>/dev/null; pkill -f "nr-ue -c $B/conf/ue.yaml" 2>/dev/null; sleep 1; }
 
-benin(){ # trafic normal : UE en service + churn léger (sessions qui vont et viennent)
-  echo "[benin] 8 UE + churn, 120 s"
+benin(){ # trafic normal : UE en service + churn régulier (sessions qui vont et viennent)
+  echo "[benin] 12 UE + churn, ~250 s"
   cap_demarre benin "udp port 8805"
-  ue_pool 8; sleep 15
-  for k in 1 2 3 4; do           # churn : coupe puis relance des UE -> suppressions/établissements
-    pkill -f "nr-ue -c $B/conf/ue.yaml"; sleep 3; ue_pool 8; sleep 24
+  ue_pool 12; sleep 15
+  for k in $(seq 1 18); do       # churn fréquent : suppressions/établissements répartis dans le temps
+    pkill -f "nr-ue -c $B/conf/ue.yaml"; sleep 2; ue_pool 12; sleep 11
   done
   ue_pool_stop; cap_arrete benin
 }
 
 reconnexion(){ # négatif difficile : tout le monde se reconnecte d'un coup (légitime mais massif)
-  echo "[reconnexion] rafale de reconnexions légitimes, 60 s"
+  echo "[reconnexion] rafales de reconnexions légitimes, ~140 s"
   cap_demarre reconnexion "udp port 8805"
-  ue_pool 10; sleep 8
-  for k in 1 2 3; do pkill -f "nr-ue -c $B/conf/ue.yaml"; sleep 1; ue_pool 10; sleep 15; done
+  ue_pool 12; sleep 10
+  for k in $(seq 1 8); do pkill -f "nr-ue -c $B/conf/ue.yaml"; sleep 1; ue_pool 12; sleep 15; done
   ue_pool_stop; cap_arrete reconnexion
 }
 

@@ -10,3 +10,6 @@ rapport/*.toc
 rapport/*.fls
 rapport/*.fdb_latexmk
 rapport/*.synctex.gz
+data/processed/nidd_*.parquet
+data/processed/_*
+rapport/compile.log

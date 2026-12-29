@@ -130,16 +130,39 @@ liste des variables et des colonnes exclues, les découpages, les méthodes, les
 les critères H1–H5. Tout écart ultérieur sera consigné comme amendement daté, et les
 résultats invalides conservés, comme dans le rapport de référence du laboratoire.
 
-## 10. Amendements datés (après le gel)
+## 10. Amendements datés (après le gel, 29 décembre 2026)
 
-- **A1 (5G-NIDD, découpage)** — 29 décembre 2026. Le protocole prévoyait un découpage par
-  blocs de temps. À l'exécution, l'horodatage `StartTime` de 5G-NIDD s'est révélé non
-  numérique (format `mm:ss` par fichier, sans horloge commune), et 70 % des flux de BS1 sont
-  des doublons exacts. Nous retirons donc les doublons exacts et utilisons un **découpage
-  stratifié** (chaque flux Argus est un enregistrement complet, non scindé). BS2 reste
-  intacte jusqu'à l'évaluation finale. Les résultats de H1 obtenus avec l'ancien découpage
-  (invalides) sont conservés dans l'historique.
-- **A2 (plan de contrôle, détecteur)** — 29 décembre 2026. Le protocole mentionnait un
-  autoencodeur. Le testbed ne fournit que ~120 fenêtres bénignes : un **détecteur PCA
-  robuste** (plus adapté aux petits échantillons) est utilisé sur le plan de contrôle.
-  L'autoencodeur reste employé sur le plan utilisateur (H3), où les données sont abondantes.
+Aucun réglage n'a été choisi d'après BS2, mais BS2 **a été évaluée trois fois** avant la
+version finale, à cause des erreurs décrites ici. Elle n'est donc plus un test « jamais vu »
+au sens strict.
+
+- **A1 — découpage de H1.** `StartTime` est au format `mm:ss`, sans horloge commune : le tri
+  temporel prévu ne triait rien, et l'entraînement et le test ne contenaient pas les mêmes
+  attaques. Découpage remplacé par un tirage stratifié 70/30 après retrait des flux identiques.
+  H1 mesure donc une situation facile, et sert seulement de point de comparaison.
+- **A2 — détecteur du plan de contrôle.** Trop peu de fenêtres normales pour un autoencodeur :
+  remplacé par un détecteur PCA. Une seconde capture normale, plus longue, a été faite après un
+  premier résultat (FPR de 0,09 sur 11 fenêtres). Le résultat retenu est celui de la seconde.
+- **A3 — étiquettes de 5G-NIDD (écrit avant de lancer l'évaluation corrigée).**
+  (a) Dans `UDPFlood2.csv`, « Label » vaut « UDPFlood » et non « Malicious » : notre premier
+  chargement comptait 281 529 attaques comme normales. Étiquette désormais tirée de
+  « Attack Type », totaux vérifiés contre ceux publiés.
+  (b) `UDPFlood1.csv` (BS1) contient les 286 197 enregistrements de `UDPFlood2.csv` (BS2), et
+  les 281 529 flux d'attaque y sont étiquetés « Benign ». Ces copies sont retirées de BS1. H1,
+  H2 et H3 sont rapportées avec les étiquettes publiées ET corrigées ; critères inchangés.
+  (c) Ajouts : variante sans TTL ni nombre de sauts ; référence simple calculée aussi sur BS2 ;
+  autoencodeur répété sur 5 graines ; intervalles par blocs de 1 000 flux consécutifs.
+- **A4 — plan de contrôle, analyse exploratoire.** Ajout, après avoir vu les données, d'une
+  règle simple : la part de requêtes de session restées sans réponse favorable. Non
+  pré-enregistrée, elle est présentée comme telle.
+- **A5 — testbed.** La tempête d'enregistrements et l'inondation UDP ont été jouées mais
+  capturées sur la mauvaise interface : aucune mesure exploitable. H4 ne porte donc que sur
+  les trois variantes d'inondation PFCP.
+
+### Résultats invalides, conservés pour mémoire (F1 macro)
+
+| Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |
+|---|---|---|---|---|
+| v1 | 0,354 / 0,354 | 0,922 / 0,678 | 0/8 | A1 et A3a |
+| v2 | 1,000 / 1,000 | 0,974 / 0,678 | 6/8 | A3a |
+| v3 | 1,000 / 1,000 | 0,394 / 0,632 | 7/8 | A3b (étiquettes publiées) |

@@ -15,7 +15,8 @@ DEFAUTS = {k: "0,00" for k in (
     "hdeuxXGBhi", "hdeuxRFfone", "hdeuxRFlo", "hdeuxRFhi", "hdeuxRFfpr", "hdeuxXGBfpr",
     "htroisFPR", "pfcpRappelEstab", "pfcpRappelDel", "pfcpRappelModDrop", "pfcpRappelModDupl",
     "pfcpFPRtestbed", "tbRappelFlood")}
-DEFAUTS.update(nidVars="30", htroisDet="0", tbDebitAvant="--", tbDebitApres="--")
+DEFAUTS.update(nidVars="30", htroisDet="0", tbUEavant="--", tbUEapres="--", tbBloques="0",
+               agentAction="bloquer source")
 
 
 def fr(x, d=2):
@@ -63,11 +64,13 @@ def main():
 
     rp = RESULTATS / "reponse.json"
     if rp.exists():
-        r = json.loads(rp.read_text(encoding="utf-8"))
-        av, ap = r.get("avant", {}), r.get("apres", {})
-        if av.get("ue_total"):
-            L["tbDebitAvant"] = f"{av['ue_joignables']}/{av['ue_total']}"
-            L["tbDebitApres"] = f"{ap['ue_joignables']}/{ap['ue_total']}"
+        L["agentAction"] = json.loads(rp.read_text(encoding="utf-8")).get("action", "--").replace("_", " ")
+    rm = RESULTATS / "reponse_mesures.json"
+    if rm.exists():
+        m = json.loads(rm.read_text(encoding="utf-8"))
+        L["tbUEavant"] = m["avant"]["ue_joignables"]
+        L["tbUEapres"] = m["apres"]["ue_joignables"]
+        L["tbBloques"] = str(m["apres"].get("paquets_bloques_8s", 0))
 
     out = ["% Généré par src/chiffres_tex.py — ne pas éditer à la main.\n"]
     for k, v in {**DEFAUTS, **L}.items():

@@ -10,8 +10,6 @@ import numpy as np
 import torch
 from torch import nn
 
-torch.manual_seed(0)
-
 
 class AE(nn.Module):
     def __init__(self, d, cache=(32, 8)):
@@ -27,11 +25,12 @@ class AE(nn.Module):
 class Detecteur:
     """Normalise, entraîne sur le normal, puis score par erreur de reconstruction.
 
-    log1p : les variables de flux (octets, débits) sont très étalées ; sans compression,
-    une inondation très régulière se reconstruit *trop bien* et échappe au détecteur.
+    log1p : les variables de flux (octets, débits) s'étalent sur plusieurs ordres de grandeur ;
+    sans compression, quelques valeurs extrêmes dominent l'erreur de reconstruction.
     """
 
-    def __init__(self, epoques=40, lot=256, lr=1e-3, cache=(32, 8), log1p=True):
+    def __init__(self, epoques=40, lot=256, lr=1e-3, cache=(32, 8), log1p=True, graine=0):
+        self.graine = graine
         self.epoques, self.lot, self.lr, self.cache, self.log1p = epoques, lot, lr, cache, log1p
 
     def _prep(self, X):
@@ -39,6 +38,7 @@ class Detecteur:
         return np.log1p(np.clip(X, 0, None)) if self.log1p else X
 
     def fit(self, Xn):
+        torch.manual_seed(self.graine)
         Xn = self._prep(Xn)
         self.moy, self.ec = Xn.mean(0), Xn.std(0) + 1e-6
         Z = torch.tensor((Xn - self.moy) / self.ec)

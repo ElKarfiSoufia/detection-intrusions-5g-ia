@@ -1,0 +1,41 @@
+{
+  "n_benin": 58,
+  "seuil": 0.024319104850292206,
+  "fpr_benin_val": 0.07142857142857142,
+  "fpr_reconnexion": 0.2413793103448276,
+  "H4_testbed": {
+    "attaque_estab": {
+      "rappel": 0.9594594594594594,
+      "n": 74,
+      "msg_s_med": 1500.0
+    },
+    "attaque_del": {
+      "rappel": 0.96,
+      "n": 75,
+      "msg_s_med": 1500.0
+    },
+    "attaque_mod": {
+      "rappel": 0.9863013698630136,
+      "n": 73,
+      "msg_s_med": 1500.0
+    }
+  },
+  "H5_public": {
+    "del_flood": {
+      "rappel": 0.9986478263809073,
+      "n": 14791
+    },
+    "estab_flood": {
+      "rappel": 1.0,
+      "n": 14223
+    },
+    "mod_drop_flood": {
+      "rappel": 1.0,
+      "n": 15256
+    },
+    "mod_dupl_flood": {
+      "rappel": 0.9990329488153623,
+      "n": 14477
+    }
+  }
+}

@@ -49,6 +49,17 @@ def ic_bootstrap(y, p, stat, n=1000, blocs=None, graine=0):
     return float(np.nanmean(v)), float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))
 
 
+def ic_blocs(y, p, taille=1000, n=2000, graine=0):
+    """IC 95 % du F1 macro en rééchantillonnant des blocs de flux consécutifs (flux d'une même rafale liés)."""
+    y, p = np.asarray(y).astype(int), np.asarray(p).astype(int)
+    b = np.arange(len(y)) // taille
+    c = np.stack([np.bincount(b, (y == i) & (p == j)) for i, j in ((1, 1), (0, 1), (1, 0), (0, 0))])
+    t = np.random.default_rng(graine).multinomial(c.shape[1], np.full(c.shape[1], 1 / c.shape[1]), size=n)
+    vp, fp, fn, vn = (t @ c.T).T
+    f1 = (2 * vp / np.maximum(2 * vp + fp + fn, 1) + 2 * vn / np.maximum(2 * vn + fp + fn, 1)) / 2
+    return [float(np.percentile(f1, 2.5)), float(np.percentile(f1, 97.5))]
+
+
 def seuil_sur_validation(score_val, y_val, fpr_cible=0.05):
     """Plus bas seuil dont le FPR sur la validation bénigne ne dépasse pas la cible."""
     s = np.sort(score_val[y_val == 0])
@@ -69,5 +80,5 @@ def latence_par_lot(fn, X, repet=5):
 
 
 def random_forest(n_estimators=200, **kw):
-    return RandomForestClassifier(n_estimators=n_estimators, n_jobs=-1, random_state=0,
+    return RandomForestClassifier(n_estimators=n_estimators, n_jobs=6, random_state=0,
                                   class_weight="balanced_subsample", **kw)

@@ -164,6 +164,36 @@ au sens strict.
   réelles, sans le nom de l'attaque. Pour H3, les fausses alertes sont données par type de flux
   (chiffre comparé au critère) et en comptant chaque flux répété.
 
+### Second gel, après l'évaluation critique du projet (29 décembre 2026)
+
+Écrit **avant** les nouvelles captures et les nouveaux calculs.
+
+- **A7 — variables.** `IdleTime` contenait un horodatage Unix, constant par session : retiré. Le jeu de
+  variables **principal** exclut aussi le TTL et le nombre de sauts (27 variables). Quatre variantes :
+  étiquettes publiées ; corrigées (principale) ; corrigées avec TTL ; corrigées avec horodatage.
+  Ajouts : transfert dans les deux sens (BS1 vers BS2 et BS2 vers BS1) ; score sur les seuls flux dont
+  le profil exact n'existe pas dans l'entraînement. Critères H1, H2 et H3 inchangés.
+- **A8 — changements non déclarés jusqu'ici.** La transformation `log1p` de l'autoencodeur a été ajoutée
+  après un premier résultat de 0/8 (mesuré sur BS1). Les forêts sont passées de 200 à 120 arbres et
+  XGBoost de 300 à 250, pour la vitesse, alors que des scores sur BS2 avaient déjà été vus.
+- **A9 — plan de contrôle, nouvelle évaluation.** Quatre sessions légitimes enregistrées séparément :
+  `normal_app` (apprentissage du PCA), `normal_reg` (seuil, 95e centile), `normal_test` et `affluence`
+  (test). Les inondations PFCP déjà captées servent au rappel. Intervalles de Wilson à 95 %.
+  Les anciennes captures normales ne servent plus à l'évaluation.
+- **A10 — la règle simple devient une hypothèse, H6.** Règle inchangée : au moins 3 requêtes de session
+  d'une même seconde sans réponse favorable. H6 : au plus 5 % de fausses alertes sur `normal_test` et sur
+  `affluence`, et rappel d'au moins 0,90 à partir de 10 requêtes d'attaque par seconde.
+- **A11 — tempête d'enregistrements (N2) et inondation UDP (N3), H7.** Même principe, fixé d'avance.
+  N2 : alerte si, sur 10 s, au moins 3 demandes d'enregistrement n'aboutissent pas (messages
+  InitialUEMessage moins InitialContextSetup). N3 : alerte si le débit montant dépasse deux fois le
+  maximum vu dans `normal_app` et `normal_reg` et si le trafic descendant est inférieur à 20 % du montant.
+  H7 : chaque attaque est détectée en 10 s au plus, avec au plus 5 % de fausses alertes sur
+  `normal_test` et `affluence`.
+- **A12 — agent.** Les 12 alertes d'attaque précédentes étaient toutes identiques. Nouvelle évaluation sur
+  des alertes distinctes venant des trois interfaces. Bonne réponse fixée d'avance : bloquer la source
+  pour un faux SMF ou un abonné qui inonde ; limiter le débit pour une tempête passant par la station de
+  base, car la bloquer couperait tous ses abonnés ; ne rien faire pour le trafic légitime.
+
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 
 | Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |

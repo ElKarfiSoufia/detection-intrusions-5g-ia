@@ -1,8 +1,7 @@
-"""Évaluation du plan de contrôle (PFCP / N4) : hypothèses H4 et H5, plus une règle simple.
+"""Évaluation du plan de contrôle : H4, H5, H6 (N4) et H7 (N2, N3), selon les amendements A9 à A11.
 
-Détecteur PCA appris sur le trafic normal du testbed. Règle exploratoire (amendement A4) :
-alerte si au moins 3 requêtes de session de la seconde n'ont reçu aucune réponse favorable.
-Produit results/pfcp.json.
+Sessions légitimes séparées : normal_app (apprentissage), normal_reg (seuil), normal_test et affluence (test).
+Produit results/controle.json.
 """
 from __future__ import annotations
 
@@ -13,15 +12,16 @@ import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import RobustScaler
 
+import ngap
 import pfcp
 import pfcp_features as pf
 from paths import PROC, RESULTATS
 
-TESTBED = PROC.parent / "testbed"
+BANC = PROC.parent / "testbed"
 V = pf.VARIABLES
 ATTAQUES = ("attaque_estab", "attaque_del", "attaque_mod")
 FAUX_SMF = "127.0.0.44"
-MIN_ECHECS = 3
+MIN_ECHECS = 3  # règle N4 (A10) et N2 (A11)
 
 
 class DetecteurPCA:
@@ -37,77 +37,135 @@ class DetecteurPCA:
         return ((Z - self.pca.inverse_transform(self.pca.transform(Z))) ** 2).mean(1)
 
 
+def wilson(k, n, z=1.96):
+    """Intervalle de confiance à 95 % d'une proportion, valable pour de petits effectifs."""
+    if n == 0:
+        return {"k": 0, "n": 0, "taux": float("nan"), "ic": [0.0, 1.0]}
+    p = k / n
+    c, d = (p + z * z / 2 / n) / (1 + z * z / n), z * np.sqrt(p * (1 - p) / n + z * z / 4 / n / n) / (1 + z * z / n)
+    return {"k": int(k), "n": int(n), "taux": float(p), "ic": [float(max(c - d, 0)), float(min(c + d, 1))]}
+
+
+# ---------------------------------------------------------------- N4 (PFCP)
 def messages(nom):
-    return pfcp.table_messages(str(TESTBED / f"{nom}.pcap"))
+    return pfcp.table_messages(str(BANC / f"{nom}.n4.pcap.gz"))
 
 
 def ajouter_echecs(f, m):
     """Ajoute à chaque fenêtre le nombre de requêtes de session sans réponse favorable (cause 1)."""
     q = m[m["type"].isin([50, 52, 54])]
     r = m[m["type"].isin([51, 53, 55]) & (m["cause"] == 1)]
-    acceptees = set(zip(r["src"], r["dst"], r["type"], r["seq"]))
-    ko = np.array([(b, a, t + 1, s) not in acceptees for a, b, t, s in zip(q["src"], q["dst"], q["type"], q["seq"])], bool)
+    ok = set(zip(r["src"], r["dst"], r["type"], r["seq"]))
+    ko = np.array([(b, a, t + 1, s) not in ok for a, b, t, s in zip(q["src"], q["dst"], q["type"], q["seq"])], bool)
     w = ((q["ts"] - m["ts"].min()) // pf.FENETRE).astype(int)
     return f.assign(req_ko=f["w"].map(w[ko].value_counts()).fillna(0).astype(int),
                     attaque=f["w"].isin(set(((m.ts[m.src == FAUX_SMF] - m.ts.min()) // pf.FENETRE).astype(int))))
 
 
-def fenetres(nom):
-    m = messages(nom)
+def fenetres(m):
     return ajouter_echecs(pf.fenetres(m), m)
 
 
-def attaque_diluee(fond, inond, debit, graine=0):
-    """Rejoue hors ligne une fraction de l'inondation capturée sur le trafic normal (simulation)."""
+def diluer(fond, inond, debit, graine=0):
+    """Simulation hors ligne : une fraction de l'inondation captée, superposée au trafic normal."""
     a = inond[inond["src"] == FAUX_SMF]
-    duree = a["ts"].max() - a["ts"].min()
-    a = a.sample(n=int(debit * duree), random_state=graine)
+    a = a.sample(n=int(debit * (a["ts"].max() - a["ts"].min())), random_state=graine)
     a = a.assign(ts=a["ts"] - a["ts"].min() + fond["ts"].min() + 5)
-    m = pd.concat([fond[fond["ts"] < a["ts"].max()], a]).sort_values("ts").reset_index(drop=True)
-    f = ajouter_echecs(pf.fenetres(m), m)
-    return f[f["attaque"]]
+    return pd.concat([fond[fond["ts"] < a["ts"].max()], a]).sort_values("ts").reset_index(drop=True)
+
+
+def plan_n4():
+    S = {n: fenetres(messages(n)) for n in ("normal_app", "normal_reg", "normal_test", "affluence", *ATTAQUES)}
+    X = lambda f: f[V].to_numpy("float32")
+    det = DetecteurPCA().fit(X(S["normal_app"]))
+    seuil = float(np.percentile(det.score(X(S["normal_reg"])), 95))
+    al = {"pca": lambda f: det.score(X(f)) > seuil, "regle": lambda f: (f["req_ko"] >= MIN_ECHECS).to_numpy()}
+    taux = lambda f: {k: wilson(g(f).sum(), len(f)) for k, g in al.items()}
+    res = {"seuil": seuil, "secondes_actives": {n: len(S[n]) for n in S},
+           "legitime": {n: taux(S[n]) for n in ("normal_test", "affluence")},
+           "attaques": {n: taux(S[n][S[n]["attaque"]]) for n in ATTAQUES}, "public": {}}
+
+    p = pd.read_parquet(PROC / "pfcp_public_fenetres.parquet")
+    p["req_ko"] = p["echecs"]  # dans ces captures, chaque refus est une réponse explicite de l'UPF
+    avec = (p["req_estab"] + p["req_mod"] + p["req_del"]) > 0
+    res["public"] = {a: taux(g) for a, g in p[avec].groupby("attaque")}
+    res["legitime"]["public_sans_attaque"] = taux(p[~avec])
+
+    fond, inond, res["debit"] = messages("normal_test"), {a: messages(a) for a in ATTAQUES}, {}
+    for d in (1, 2, 5, 10, 20, 50, 200):
+        L = [taux(f[f["attaque"]]) for g in range(3) for a in ATTAQUES for f in [fenetres(diluer(fond, inond[a], d, g))]]
+        res["debit"][d] = {k: float(np.mean([x[k]["taux"] for x in L])) for k in al}
+
+    e = S["attaque_estab"]
+    res["serie"] = {"t": (e["t"] - e["t"].min()).tolist(), "msg_s": e["msg_s"].tolist(),
+                    "score": det.score(X(e)).tolist(), "attaque": e["attaque"].tolist()}
+    return res
+
+
+# ---------------------------------------------------------------- N2 (NGAP) et N3 (compteurs)
+def bornes(nom):
+    return tuple(float((BANC / f"{nom}.{x}").read_text()) for x in ("debut", "fin"))
+
+
+def n2(nom):
+    d = ngap.enregistrements(ngap.table_ngap(str(BANC / f"{nom}.n2.pcap.gz")))
+    return d.assign(alerte=d["sans_suite"] >= MIN_ECHECS)
+
+
+def n3(nom):
+    d = pd.read_csv(BANC / f"{nom}.n3.csv")
+    q = d.diff().iloc[1:]
+    return pd.DataFrame({"t": d["t"].iloc[1:], "montant": q["rx_paquets"] / q["t"], "descendant": q["tx_paquets"] / q["t"],
+                         "montant_mbit": q["rx_octets"] * 8e-6 / q["t"]}).reset_index(drop=True)
+
+
+def alerte_n3(d, habituel):
+    return (d["montant"] > 2 * habituel) & (d["descendant"] < 0.2 * d["montant"])
+
+
+def autres_plans():
+    res = {"N2": {"legitime": {}}, "N3": {"legitime": {}}}
+    for n in ("normal_test", "affluence"):
+        d = n2(n)
+        res["N2"]["legitime"][n] = wilson(d["alerte"].sum(), len(d)) | {"demandes_max": int(d["demandes"].max()), "sans_suite_max": int(d["sans_suite"].max())}
+    a, b = bornes("tempete")
+    d = n2("tempete")
+    att = d[(d["t"] + 10 > a) & (d["t"] < b)]
+    pre = att[att["alerte"]]["t"]
+    res["N2"]["tempete"] = wilson(att["alerte"].sum(), len(att)) | {"delai_s": float(max(pre.min() + 10 - a, 0)) if len(pre) else None,
+        "demandes_max": int(att["demandes"].max()), "sans_suite_max": int(att["sans_suite"].max()), "serie": d.drop(columns="t").to_dict("list")}
+
+    habituel = max(n3("normal_app")["montant"].max(), n3("normal_reg")["montant"].max())
+    res["N3"]["habituel_max"] = float(habituel)
+    for n in ("normal_test", "affluence"):
+        d = n3(n)
+        res["N3"]["legitime"][n] = wilson(alerte_n3(d, habituel).sum(), len(d)) | {"montant_max": float(d["montant"].max()), "descendant_max": float(d["descendant"].max())}
+    a, b = bornes("udp")
+    d = n3("udp")
+    d["alerte"] = alerte_n3(d, habituel)
+    att = d[(d["t"] > a + 1) & (d["t"] < b)]
+    pre = d[d["alerte"] & (d["t"] > a)]["t"]
+    res["N3"]["udp"] = wilson(att["alerte"].sum(), len(att)) | {"delai_s": float(pre.min() - a) if len(pre) else None,
+        "montant_max": float(att["montant"].max()), "montant_mbit_max": float(att["montant_mbit"].max()), "descendant_median": float(att["descendant"].median())}
+    return res
 
 
 def principal():
-    benin, reco = fenetres("benin"), fenetres("reconnexion")
-    X = benin[V].to_numpy("float32")
-    i = np.random.default_rng(0).permutation(len(X))
-    nv = max(10, len(X) // 4)
-    det = DetecteurPCA().fit(X[i[nv:]])
-    seuil = float(np.percentile(det.score(X[i[:nv]]), 95))
-    pca = lambda f: det.score(f[V].to_numpy("float32")) > seuil
-    regle = lambda f: (f["req_ko"] >= MIN_ECHECS).to_numpy()
-    taux = lambda f: {"n": len(f), "pca": float(pca(f).mean()), "regle": float(regle(f).mean())}
-
-    res = {"n_benin": len(benin), "seuil": seuil, "fausses_alertes": {"reconnexion": taux(reco)}, "testbed": {}, "public": {}}
-    res["fausses_alertes"]["benin"] = {"n": len(benin), "regle": float(regle(benin).mean())}
-    for a in ATTAQUES:
-        f = fenetres(a)
-        res["testbed"][a] = taux(f[f["attaque"]])
-
-    # Captures publiques : la part d'échecs y est déjà lue par fenêtre (« echecs » = réponses de refus).
-    p = pd.read_parquet(PROC / "pfcp_public_fenetres.parquet")
-    p["req_ko"] = p["echecs"]
-    avec = (p["req_estab"] + p["req_mod"] + p["req_del"]) > 0
-    for a, g in p[avec].groupby("attaque"):
-        res["public"][a] = taux(g)
-    res["fausses_alertes"]["public_sans_attaque"] = taux(p[~avec])
-
-    fond, inond = messages("benin"), messages("attaque_estab")
-    res["dilution"] = {}
-    for d in (1, 2, 5, 10, 20, 50, 200):
-        L = [taux(attaque_diluee(fond, inond, d, g)) for g in range(5)]
-        res["dilution"][d] = {k: float(np.mean([x[k] for x in L])) for k in ("pca", "regle")}
-
-    # Suite temporelle pour la figure 5
-    e = fenetres("attaque_estab")
-    res["serie"] = {"t": (e["t"] - e["t"].min()).tolist(), "msg_s": e["msg_s"].tolist(),
-                    "score": det.score(e[V].to_numpy("float32")).tolist(), "attaque": e["attaque"].tolist()}
-    (RESULTATS / "pfcp.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
+    res = {"N4": plan_n4()} | autres_plans()
+    (RESULTATS / "controle.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     return res
 
 
 if __name__ == "__main__":
     r = principal()
-    for k in ("fausses_alertes", "testbed", "public", "dilution"):
-        print(k, {a: {c: round(x, 3) for c, x in v.items()} for a, v in r[k].items()})
+    f = lambda x: f"{x['k']}/{x['n']} = {x['taux']:.3f} [{x['ic'][0]:.2f};{x['ic'][1]:.2f}]"
+    print("secondes actives", r["N4"]["secondes_actives"])
+    for g in ("legitime", "attaques", "public"):
+        for n, x in r["N4"][g].items():
+            print("N4", n, {k: f(v) for k, v in x.items()})
+    print("débit", {d: {k: round(v, 2) for k, v in x.items()} for d, x in r["N4"]["debit"].items()})
+    for p, a in (("N2", "tempete"), ("N3", "udp")):
+        for n, x in r[p]["legitime"].items():
+            print(p, n, f(x), {k: v for k, v in x.items() if k not in ("k", "n", "taux", "ic")})
+        x = r[p][a]
+        print(p, a, f(x), {k: v for k, v in x.items() if k not in ("k", "n", "taux", "ic", "serie")})

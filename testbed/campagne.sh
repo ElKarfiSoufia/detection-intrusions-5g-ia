@@ -17,7 +17,7 @@ debut() { # debut <nom> : lance les trois observations
     while :; do echo "$(date +%s.%N),$(<$s/rx_packets),$(<$s/rx_bytes),$(<$s/tx_packets),$(<$s/tx_bytes)"; sleep 1; done' > "$B/cap/$1.n3.csv" & CAP+=($!)
   sleep 2; echo "[$1] $(date +%T)"
 }
-fin() { sleep 2; kill "${CAP[@]}" 2>/dev/null; wait "${CAP[@]}" 2>/dev/null; cp "$B/cap/$1".n* "$DEST/"; }
+fin() { sleep 2; kill "${CAP[@]}" 2>/dev/null; wait "${CAP[@]}" 2>/dev/null; gzip -f "$B/cap/$1".n[24].pcap; cp "$B/cap/$1".n* "$DEST/"; }
 
 groupe() { # groupe <premier IMSI> <fin epoch> <graine> : abonnés qui arrivent, naviguent et repartent
   RANDOM=$3

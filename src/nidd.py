@@ -1,10 +1,11 @@
 """Chargement de 5G-NIDD (flux Argus par attaque, stations BS1 et BS2).
 
-Trois pièges du jeu sont traités ici :
+Quatre pièges du jeu sont traités ici :
   - dans UDPFlood2.csv, la colonne « Label » vaut « UDPFlood » au lieu de « Malicious ».
     L'étiquette vient donc de « Attack Type », et les totaux sont comparés à ceux publiés ;
   - UDPFlood1.csv (BS1) contient tout UDPFlood2.csv (BS2), avec les 281 529 flux d'attaque
     étiquetés « Benign ». La colonne « copie_bs2 » les repère ; la version corrigée les retire ;
+  - « IdleTime » n'est pas une durée mais un horodatage Unix, constant par session : retiré ;
   - les colonnes qui trahissent l'étiquette sans décrire le trafic (identifiants, temps
     absolus, adresses, ports, position dans la capture) sont retirées.
 """
@@ -23,7 +24,8 @@ FUITES = {
     "sTos", "dTos", "SrcMac", "DstMac", "Smac", "Dmac", "sVid", "dVid",
 }
 ETIQ = {"Label", "Attack Type", "Attack Tool"}
-# Liées à la position de la machine attaquante dans le réseau : gardées, mais testées à part.
+HORODATAGE = ["IdleTime"]
+# Liées à la position ou à la configuration de la machine attaquante : hors du jeu principal, testées à part.
 TOPOLOGIE = ["sTtl", "dTtl", "sHops", "dHops"]
 # Totaux publiés par les auteurs du jeu (les deux stations réunies).
 PUBLIE = {"flux": 1215890, "benins": 477737, "malveillants": 738153}
@@ -37,6 +39,7 @@ def _lire(args):
     num = d.drop(columns=[c for c in d.columns if c in FUITES | ETIQ]).apply(pd.to_numeric, errors="coerce")
     num = num.replace([np.inf, -np.inf], np.nan).astype("float32")
     num["attaque"] = d["Attack Type"].astype(str).str.strip()
+    num["proto"] = d["Proto"].astype(str).str.strip()
     num["fichier"] = membre.split("/")[-1].replace(".csv", "")
     return num
 
@@ -91,11 +94,26 @@ def verifier_totaux(bs1, bs2):
     return vu
 
 
-def colonnes_X(bs1):
-    """Variables numériques exploitables, choisies sur BS1 uniquement."""
-    X = bs1.drop(columns=["attaque", "fichier", "y", "copie_bs2"])
+def colonnes_X(train, garder=()):
+    """Variables numériques exploitables, choisies sur l'entraînement uniquement.
+
+    Le TTL, les sauts et l'horodatage caché sont exclus, sauf s'ils figurent dans « garder ».
+    """
+    jeter = ["attaque", "fichier", "proto", "y", "copie_bs2"] + [c for c in HORODATAGE + TOPOLOGIE if c not in garder]
+    X = train.drop(columns=[c for c in jeter if c in train])
     X = X.loc[:, X.notna().mean() > 0.5]
     return list(X.columns[X.std() > 0])
+
+
+def deja_vus(train, test, cols):
+    """Vrai pour chaque flux de test dont le profil exact (toutes les variables) existe dans l'entraînement."""
+    k = train[cols].fillna(-1).drop_duplicates().assign(vu=True)
+    return test[cols].fillna(-1).merge(k, on=cols, how="left")["vu"].notna().to_numpy()
+
+
+def ajouter_protocole(d):
+    """Ajoute trois colonnes indiquant le protocole de transport (variante exploratoire, amendement A13)."""
+    return d.assign(**{f"p_{p}": (d["proto"] == p).astype("float32") for p in ("tcp", "udp", "icmp")})
 
 
 class Matrice:

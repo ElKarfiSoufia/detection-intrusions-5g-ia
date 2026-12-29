@@ -1,0 +1,53 @@
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}
+\bibitem{ts23501} 3GPP, \emph{System architecture for the 5G System (5GS)}, TS~23.501.
+\bibitem{itu2160} UIT-R, \emph{Framework and overall objectives of the future development of IMT for 2030 and beyond}, Recommandation M.2160, 2023.
+\bibitem{ts29244} 3GPP, \emph{Interface between the Control Plane and the User Plane nodes}, TS~29.244.
+\bibitem{enisa} ENISA, \emph{ENISA Threat Landscape for 5G Networks}, décembre 2020.
+\bibitem{ts33501} 3GPP, \emph{Security architecture and procedures for 5G System}, TS~33.501.
+\bibitem{amponis} G.~Amponis \emph{et al.}, « Threatening the 5G core via PFCP DoS attacks: the case of blocking UAV communications », \emph{EURASIP Journal on Wireless Communications and Networking}, art.~124, 2022.
+\bibitem{rf} L.~Breiman, « Random Forests », \emph{Machine Learning}, vol.~45, p.~5--32, 2001.
+\bibitem{xgb} T.~Chen, C.~Guestrin, « XGBoost: A Scalable Tree Boosting System », \emph{ACM SIGKDD}, 2016.
+\bibitem{ae} G.~E.~Hinton, R.~R.~Salakhutdinov, « Reducing the Dimensionality of Data with Neural Networks », \emph{Science}, vol.~313, 2006.
+\bibitem{nidd} S.~Samarakoon \emph{et al.}, « 5G-NIDD: A Comprehensive Network Intrusion Detection Dataset Generated over 5G Wireless Network », arXiv:2212.01298, 2022.
+\bibitem{ilias} L.~Ilias \emph{et al.}, « Convolutional Neural Networks and Mixture of Experts for Intrusion Detection in 5G Networks and beyond », arXiv:2412.03483, 2024.
+\bibitem{trinh} V.-Q.~Trinh \emph{et al.}, \emph{Cross-station evaluation of machine-learning intrusion detection on 5G-NIDD}, dépôt \url{https://github.com/tvquynh/5g-nidd-realistic-eval}, consulté le 29~décembre 2026.
+\bibitem{permana} A.~P.~Permana \emph{et al.}, \emph{Beyond 99\% Accuracy: A Forensic Audit of Label Integrity, Evaluation Units, and Shortcut Features in 5G Intrusion Detection}, projet étudiant, Universitas Airlangga, \url{https://github.com/Faiz7557/5g-nidd-ids-audit}, consulté le 29~décembre 2026.
+\bibitem{alloush} S.~Alloush, B.~Abdul, \emph{Federated Intrusion Detection on 5G-NIDD}, projet étudiant, Blekinge Institute of Technology, \url{https://github.com/bilalabdul-04/Project-Federated-learning}, consulté le 29~décembre 2026.
+\bibitem{pasd} C.~Li \emph{et al.}, « PASD-5GC: A Process-Based Approach for Anomalous Signaling Detection in 5G Core Network », \emph{IFIP Networking}, 2025.
+\bibitem{garos} A.~Garos \emph{et al.}, « Performance comparison of NWDAF-based security analytics techniques in 5G/B5G networks », Zenodo, 13709711, 2024.
+\bibitem{sage} C.~Manca \emph{et al.}, « SAGE-5GC: Security-Aware Guidelines for Evaluating Anomaly Detection in the 5G Core Network », arXiv:2602.03596, 2026.
+\bibitem{mobillm} P.~Sharma \emph{et al.}, « MobiLLM: An Agentic AI Framework for Closed-Loop Threat Mitigation in 6G Open RANs », arXiv:2509.21634, 2025.
+\bibitem{sommer} R.~Sommer, V.~Paxson, « Outside the Closed World: On Using Machine Learning for Network Intrusion Detection », \emph{IEEE Symposium on Security and Privacy}, 2010.
+\bibitem{arp} D.~Arp \emph{et al.}, « Dos and Don'ts of Machine Learning in Computer Security », \emph{USENIX Security Symposium}, 2022.
+\bibitem{pfcpdata} G.~Amponis \emph{et al.}, \emph{5GC PFCP Intrusion Detection Dataset}, Zenodo, 7888347, 2023.
+\bibitem{forum} A.~Hannoune, question publiée le 20~juin 2023 sur la page IEEE DataPort du jeu 5GC PFCP, \url{https://ieee-dataport.org/documents/5gc-pfcp-intrusion-detection-dataset-0}.
+\end{thebibliography}
+
+\appendix
+\section{Écarts au protocole et erreurs corrigées}\label{sec:annexe}
+Le protocole initial, daté du 29~décembre 2026, a connu treize amendements, tous conservés dans le dépôt
+(\texttt{protocole/protocole.md}). Le tableau~\ref{tab:erreurs} résume ceux qui ont changé des résultats. Nous
+avons vu des scores sur BS2 avant la version finale~: BS2 n'est donc pas un test vierge au sens strict. Aucun
+réglage n'a toutefois été choisi d'après ces scores, sauf la variante exploratoire, présentée comme telle.
+
+\begin{table}[h]\centering\small
+\caption{Principales corrections et effet sur les conclusions.}\label{tab:erreurs}
+\begin{tabular}{G{4.9cm}G{4.9cm}G{4.6cm}}\toprule
+\rowcolor{inptblue}\hc{Problème} & \hc{Effet observé} & \hc{Correction}\\ \midrule
+Étiquette d'un fichier de BS2 mal lue par notre code & Random Forest semblait se transférer, XGBoost non & Étiquette tirée d'une autre colonne, totaux vérifiés\\ \addlinespace
+Copie de BS2 dans BS1, étiquetée « Benign » & Tous les modèles semblaient échouer sur BS2 & Copies retirées de BS1\\ \addlinespace
+Horodatage caché dans \texttt{IdleTime} & Balayages manqués à tort sur BS2 & Variable retirée\\ \addlinespace
+Agent testé sur douze alertes identiques, puis sur un exemple présent dans ses consignes & Conclusions sans valeur & Alertes distinctes, consignes neutres\\ \addlinespace
+Détecteur PCA jugé sur un seul tirage de 58~secondes & Taux de fausses alertes très instable & Sessions séparées, plus longues\\ \addlinespace
+Autoencodeur modifié après un premier échec (transformation logarithmique) & Rappel plus élevé & Changement déclaré, effet mesuré sur BS1\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Contenu du dépôt et reproduction}
+Le dépôt contient le code (\texttt{src/}), quatre notebooks exécutés (\texttt{notebooks/}), les scripts du banc
+d'essai (\texttt{testbed/}), les captures légères (\texttt{data/testbed/}), les résultats (\texttt{results/}) et les tests
+automatiques (\texttt{tests/}). Le fichier \texttt{README.md} donne les commandes. Les nombres de ce rapport sont
+insérés par un programme à partir des fichiers de résultats, sans recopie manuelle.
+
+\paragraph{Logiciels.} Open5GS~2.8, UERANSIM, Ollama, scikit-learn, XGBoost, PyTorch.
+

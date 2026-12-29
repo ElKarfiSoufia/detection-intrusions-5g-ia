@@ -1,6 +1,7 @@
 .venv/
 data/raw/
 data/testbed/*.pcap
+data/testbed/amf.log
 __pycache__/
 .ipynb_checkpoints/
 rapport/*.aux

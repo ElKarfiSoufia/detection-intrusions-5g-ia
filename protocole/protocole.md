@@ -194,6 +194,11 @@ au sens strict.
   pour un faux SMF ou un abonné qui inonde ; limiter le débit pour une tempête passant par la station de
   base, car la bloquer couperait tous ses abonnés ; ne rien faire pour le trafic légitime.
 
+- **A13 — amélioration exploratoire, trouvée APRÈS avoir vu les résultats sur BS2.** Le balayage TCP
+  Connect restait invisible. Ajouter seulement le protocole de transport n'y change rien ; peser seulement
+  chaque profil par sa fréquence non plus ; les deux ensemble le rendent détectable. Rapporté à part
+  (variante `ameliore`), sans modifier le verdict de H2.
+
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 
 | Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |
@@ -201,3 +206,4 @@ au sens strict.
 | v1 | 0,354 / 0,354 | 0,922 / 0,678 | 0/8 | A1 et A3a |
 | v2 | 1,000 / 1,000 | 0,974 / 0,678 | 6/8 | A3a |
 | v3 | 1,000 / 1,000 | 0,394 / 0,632 | 7/8 | A3b (étiquettes publiées) |
+| v4 | 1,000 / 1,000 | 0,961 / 0,932 | 6/8 | A7 (horodatage caché et TTL) |

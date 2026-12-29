@@ -1,0 +1,108 @@
+% Section 6, première moitié : données et plan utilisateur.
+\section{Résultats sur le plan utilisateur}
+\subsection{Deux jeux publics aux étiquettes contradictoires}\label{sec:etiquettes}
+\paragraph{5G-NIDD.} Le fichier d'inondation UDP de BS1 contient les \copies{} enregistrements du
+fichier correspondant de BS2, identiques jusqu'à l'horodatage. Or les \attBenin{} flux d'attaque y sont
+étiquetés « Benign », alors que BS2 les étiquette « UDPFlood ». Le même trafic, envoyé par la même
+machine, est donc normal d'un côté et malveillant de l'autre. Cela représente \partBenin{} des
+\beninPublie{} flux bénins publiés. Permana \emph{et al.} l'avaient déjà signalé~\cite{permana}~; nous le
+confirmons par une comparaison ligne à ligne, et nous n'avons pas trouvé le même défaut dans les autres familles. Nous retirons ces copies de BS1, qui compte alors \bsUn{} flux.
+
+\paragraph{5GC PFCP.} Dans les tableaux prêts à l'emploi, l'étiquette suit l'adresse et non le contenu~: tout flux
+de la machine attaquante est noté « attaque », tout flux entre le vrai SMF et l'UPF est noté « Normal ». Or
+l'attaquant a usurpé l'adresse du vrai SMF. Résultat~: \pfcpVidesMin{} à \pfcpVidesMax{} des flux étiquetés
+« suppression » ou « modification » ne contiennent aucun message de ce type, et \pfcpModMin{} à
+\pfcpModMax{} messages de modification, selon la durée des fenêtres, sont rangés dans la classe « Normal ».
+Un utilisateur s'interrogeait déjà en 2023, sur la page du jeu, à propos de l'adresse notée malveillante~\cite{forum}.
+
+Nous avons mesuré l'effet de ce défaut. Un Random Forest entraîné sur ces fichiers plafonne à
+\pfcpToutMin{}--\pfcpToutMax{} d'exactitude. Il classe bien les deux classes au contenu correct
+(\pfcpDeuxMin{}--\pfcpDeuxMax{}), mais à peine mieux que le hasard les trois classes sans contenu
+(\pfcpTroisMin{}--\pfcpTroisMax{}, pour un hasard à 33~\%). Cela éclaire le plafond de 64,1~\% rapporté
+dans la littérature~\cite{pasd}. Pour la suite, nous repartons des captures brutes. Elles montrent aussi que l'UPF a
+\textbf{refusé \pfcpRefus{}} des \pfcpRequetes{} requêtes capturées.
+
+\begin{enclair}[En clair : pourquoi c'est grave]
+Un modèle entraîné sur ces fichiers apprend que l'attaque est normale. Il peut pourtant obtenir un
+excellent score si on le teste sur les mêmes fichiers, puisque la correction contient la même erreur.
+Changer de station ou regarder le contenu révèle le problème.
+\end{enclair}
+
+\subsection{Changer de station de base (H1 et H2)}
+Sur la même station, les modèles atteignent un F1 macro de \unRFC, contre \unSeuilC{} pour le meilleur seuil
+simple~: \textbf{H1 est vérifiée}. Mais un tirage aléatoire place dans le test des flux très proches de ceux
+de l'entraînement. Le vrai test est l'autre station (figure~\ref{fig:transfert}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.80\linewidth]{figures/fig_transfert.pdf}
+\caption{F1 macro sur une station absente de l'entraînement (barres d'erreur~: intervalle à
+95~\%).}\label{fig:transfert}
+\end{figure}
+
+Avec les étiquettes publiées, le F1 tombe à \deuxRFP{} pour Random Forest et \deuxXGBP{} pour XGBoost. On
+conclurait à un défaut de généralisation, et c'est ce que nous avions d'abord écrit. C'était faux~: avec les
+étiquettes corrigées, les mêmes modèles atteignent \deuxRFC~\deuxRFCic{} et \deuxXGBC~\deuxXGBCic. Dans
+l'autre sens, de BS2 vers BS1, ils obtiennent \invRFC{} et \invXGBC. \textbf{H2 est vérifiée sur les données
+corrigées, dans les deux sens.}
+
+Ce résultat ne vient pas d'une simple récitation. Beaucoup de flux d'attaque très courts se ressemblent d'une
+station à l'autre. En ne gardant que les \nNeufs{} flux de BS2 dont le profil exact n'existe pas dans BS1,
+Random Forest atteint encore \deuxRFCneufs, contre \deuxSeuilCneufs{} pour le seuil simple. L'IA apporte donc
+un gain réel, pour environ \latRF~µs de calcul par flux.
+
+\subsection{Deux raccourcis trompeurs}
+Le tableau~\ref{tab:raccourcis} montre ce qui se passe si l'on remet les deux variables exclues. Avec le
+\textbf{TTL}, le score devient parfait. C'est mauvais signe~: le TTL ne décrit pas une attaque, il dépend de la
+machine et de l'outil employés, et presque aucun flux normal de BS1 n'a le TTL des attaquants. Un attaquant qui
+changerait cette valeur, réglable librement, échapperait au modèle. Un score de 1,00 aurait donc été plus
+flatteur, et plus fragile. À l'inverse, l'\textbf{horodatage caché} dégrade le résultat~: le modèle apprend la date des
+sessions de BS1, qui ne correspond à rien dans BS2.
+
+\begin{table}[h]\centering\small
+\caption{Effet des variables raccourcis sur le transfert de BS1 vers BS2 (F1 macro).}\label{tab:raccourcis}
+\begin{tabular}{lccc}\toprule
+\rowcolor{inptblue}\hc{Variables} & \hc{Seuil simple} & \hc{Random Forest} & \hc{XGBoost}\\ \midrule
+\textbf{Jeu principal}, sans raccourci & \deuxSeuilC & \deuxRFC & \deuxXGBC\\
+Avec le TTL et le nombre de sauts & \deuxSeuilT & \deuxRFT & \deuxXGBT\\
+Avec l'horodatage caché & \deuxSeuilH & \deuxRFH & \deuxXGBH\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ce que le score global cache}
+Le tableau~\ref{tab:attaques} détaille chaque famille. Malgré un F1 de \deuxRFC, le balayage TCP Connect est
+presque entièrement manqué. Nous avons cherché pourquoi. Chacune de ses sondes est un paquet isolé, et
+\ambBenin{} flux normaux de BS1 ont exactement le même profil. Presque tous sont des paquets UDP, mais nos
+variables n'indiquent pas le protocole.
+
+Ajouter le protocole ne suffit pas, et tenir compte de la fréquence de chaque profil non plus. \textbf{Les deux
+ensemble} rendent cette famille détectable, et le F1 monte à \deuxRFA{} pour Random Forest et \deuxXGBA{} pour
+XGBoost. Cette amélioration a été trouvée en regardant les résultats sur BS2~: elle est
+\emph{exploratoire} et devra être confirmée sur d'autres données. Dans l'autre sens, Random Forest laisse d'ailleurs échapper une partie de
+l'inondation UDP (F1 de \invRFA), contrairement à XGBoost (\invXGBA).
+
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Rappel par attaque sur la station de test (en gras~: attaque manquée, rappel inférieur à
+0,5).}\label{tab:attaques}
+\begin{tabular}{lcccccccccc}\toprule
+\rowcolor{inptblue} & \multicolumn{2}{c}{\hc{Publiées}} & \multicolumn{4}{c}{\hc{Corrigées (principal)}} & \multicolumn{4}{c}{\hc{Amélioré (exploratoire)}}\\
+\rowcolor{inptblue} & \multicolumn{2}{c}{\hc{BS1$\to$BS2}} & \multicolumn{2}{c}{\hc{BS1$\to$BS2}} & \multicolumn{2}{c}{\hc{BS2$\to$BS1}} & \multicolumn{2}{c}{\hc{BS1$\to$BS2}} & \multicolumn{2}{c}{\hc{BS2$\to$BS1}}\\
+\rowcolor{inptblue}\hc{Attaque} & \hc{RF} & \hc{XGB} & \hc{RF} & \hc{XGB} & \hc{RF} & \hc{XGB} & \hc{RF} & \hc{XGB} & \hc{RF} & \hc{XGB}\\ \midrule
+\tabinput{tab_attaques.tex}
+\end{tabular}
+\end{table}
+
+\subsection{Détecter une attaque jamais vue (H3)}
+Entraîné sur le seul trafic normal de BS1, l'autoencodeur détecte entre \troisDetMin{} et \troisDetMax{}
+familles sur 8 selon l'essai (figure~\ref{fig:inconnue}), \troisDet{} si l'on moyenne les cinq essais, avec
+\troisFPR{} de fausses alertes. \textbf{H3 n'est pas vérifiée.} Il voit bien les attaques qui déforment nettement les flux, mais manque
+l'inondation UDP sur BS1 et le déni de service lent partout.
+
+Un second problème apparaît quand on compte tous les flux au lieu d'un exemplaire de chaque profil. Quelques
+profils normaux très fréquents sont jugés anormaux, et la part de fausses alertes monte à \troisFPRtous{} sur
+BS1 et \troisFPRautreTous{} sur BS2. En l'état, un opérateur ne pourrait pas s'en servir.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.80\linewidth]{figures/fig_inconnue.pdf}
+\caption{Autoencodeur entraîné sur le trafic normal de BS1~: rappel par famille d'attaque jamais
+vue.}\label{fig:inconnue}
+\end{figure}

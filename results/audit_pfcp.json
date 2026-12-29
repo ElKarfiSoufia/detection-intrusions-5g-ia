@@ -1,0 +1,66 @@
+{
+ "fenetres": {
+  "15": {
+   "flux": 7885,
+   "attaques_sans_message_attaque": 0.9987317691819911,
+   "modifications_classees_normal": 140846,
+   "exactitude_rf": 0.6132713440405748,
+   "exactitude_rf_trois_classes": 0.427061310782241,
+   "exactitude_rf_deux_autres": 0.8922914466737064
+  },
+  "20": {
+   "flux": 4760,
+   "attaques_sans_message_attaque": 0.9985994397759104,
+   "modifications_classees_normal": 104577,
+   "exactitude_rf": 0.5602240896358543,
+   "exactitude_rf_trois_classes": 0.35397196261682246,
+   "exactitude_rf_deux_autres": 0.8688811188811189
+  },
+  "60": {
+   "flux": 1590,
+   "attaques_sans_message_attaque": 0.9968553459119497,
+   "modifications_classees_normal": 108972,
+   "exactitude_rf": 0.5555555555555556,
+   "exactitude_rf_trois_classes": 0.3263157894736842,
+   "exactitude_rf_deux_autres": 0.8958333333333334
+  },
+  "120": {
+   "flux": 790,
+   "attaques_sans_message_attaque": 0.9915611814345991,
+   "modifications_classees_normal": 103066,
+   "exactitude_rf": 0.620253164556962,
+   "exactitude_rf_trois_classes": 0.46808510638297873,
+   "exactitude_rf_deux_autres": 0.84375
+  },
+  "240": {
+   "flux": 490,
+   "attaques_sans_message_attaque": 0.9931972789115646,
+   "modifications_classees_normal": 82096,
+   "exactitude_rf": 0.5986394557823129,
+   "exactitude_rf_trois_classes": 0.3793103448275862,
+   "exactitude_rf_deux_autres": 0.9166666666666666
+  }
+ },
+ "captures": {
+  "20221310": {
+   "requetes": 83094,
+   "acceptees": 10,
+   "refusees": 83081
+  },
+  "20221005": {
+   "requetes": 93637,
+   "acceptees": 0,
+   "refusees": 93637
+  },
+  "20221122": {
+   "requetes": 121919,
+   "acceptees": 4,
+   "refusees": 121915
+  },
+  "20221101": {
+   "requetes": 128730,
+   "acceptees": 5,
+   "refusees": 128724
+  }
+ }
+}

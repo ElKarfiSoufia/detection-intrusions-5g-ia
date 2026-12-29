@@ -6,6 +6,7 @@ Les adresses IP et les ports sont lus, mais jamais donnés aux modèles.
 """
 from __future__ import annotations
 
+import gzip
 import struct
 from collections import namedtuple
 
@@ -23,8 +24,8 @@ Message = namedtuple("Message", "ts src dst type seid seq cause taille")
 
 
 def lire_paquets(chemin):
-    """Produit (horodatage, type_de_lien, octets) depuis un fichier pcap ou pcapng."""
-    with open(chemin, "rb") as f:
+    """Produit (horodatage, type_de_lien, octets) depuis un fichier pcap ou pcapng, compressé (.gz) ou non."""
+    with (gzip.open if str(chemin).endswith(".gz") else open)(chemin, "rb") as f:
         d = f.read()
     magic = d[:4]
     if magic == b"\x0a\x0d\x0d\x0a":

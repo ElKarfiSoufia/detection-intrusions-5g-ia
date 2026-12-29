@@ -1,0 +1,36 @@
+\section*{Résumé}
+Les réseaux 5G reposent sur un cœur logiciel dont les fonctions dialoguent entre elles. Un attaquant peut donc viser
+le trafic des utilisateurs, mais aussi la signalisation interne. Ce projet analyse ces menaces, puis conçoit et évalue un
+détecteur d'intrusions fondé sur l'IA, sur ces deux plans. Il s'appuie sur deux jeux de données publics (5G-NIDD et
+5GC~PFCP) et sur un banc d'essai Open5GS et UERANSIM observé sur trois interfaces.
+
+\textbf{Des données trompeuses.} Dans 5G-NIDD, \attBenin{} flux d'une inondation UDP sont étiquetés « bénins », soit
+\partBenin{} du trafic bénin publié. Cette erreur avait été signalée~; nous montrons qu'elle fait croire à tort que les
+modèles échouent dès qu'on change de station de base. Dans 5GC~PFCP, l'étiquette suit l'adresse et non le contenu, ce
+qui plafonne tout modèle à environ 60~\% d'exactitude.
+
+\textbf{Un transfert réussi pour les attaques connues.} Étiquettes corrigées et variables trompeuses retirées, les modèles
+supervisés gardent un F1 macro de \invRFC{} à \invXGBC{} sur la station qu'ils n'ont jamais vue. L'autoencodeur, censé
+repérer les attaques inconnues, reste en revanche instable et sonne trop souvent à tort.
+
+\textbf{Une règle simple plus fiable que l'IA sur le plan de contrôle.} Le détecteur appris confond une affluence
+d'abonnés avec une attaque dans \pcaAfflTaux{} des secondes. Une règle fondée sur le protocole, « les demandes
+aboutissent-elles~? », ne se trompe jamais sur des sessions enregistrées après qu'elle a été figée, et s'étend à deux autres
+interfaces. %RESUMEAGENT%
+Ces résultats, obtenus en laboratoire, restent à confirmer sur un réseau réel.
+
+\smallskip\noindent\textbf{Mots-clés :} 5G, 6G, détection d'intrusions, apprentissage automatique, PFCP, NGAP, qualité des
+données, Open5GS, agent IA.
+
+\section*{Abstract}
+{\selectlanguage{english}5G networks rely on a software core whose functions talk to each other, so attackers can target
+internal signalling as well as user traffic. We analyse these threats, then design and evaluate an AI-based intrusion
+detector on both planes, using two public datasets (5G-NIDD and 5GC~PFCP) and our own Open5GS and UERANSIM testbed. We
+confirm a known labelling error in 5G-NIDD (\attBenin{} attack flows marked ``benign'') and show that it wrongly suggests that
+models fail on another base station. Once labels are corrected and shortcut features removed, supervised models keep a macro
+F1 of \invRFC{} to \invXGBC{} on an unseen station, whereas an autoencoder remains unreliable on unknown attacks. On the
+control plane, a learned detector mistakes a legitimate crowd for an attack, while a protocol-based rule, frozen before the
+test sessions were recorded, raises no false alarm.\par}
+
+{\small\setcounter{tocdepth}{1}\tableofcontents}
+\clearpage

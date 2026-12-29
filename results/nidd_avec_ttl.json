@@ -1,0 +1,354 @@
+{
+ "variante": "avec_ttl",
+ "totaux_publies": {
+  "flux": 1215890,
+  "malveillants": 738153,
+  "benins": 477737
+ },
+ "n_variables": 29,
+ "variables": [
+  "Dur",
+  "RunTime",
+  "Mean",
+  "Sum",
+  "Min",
+  "Max",
+  "sTtl",
+  "sHops",
+  "TotPkts",
+  "SrcPkts",
+  "DstPkts",
+  "TotBytes",
+  "SrcBytes",
+  "DstBytes",
+  "sMeanPktSz",
+  "dMeanPktSz",
+  "Load",
+  "SrcLoad",
+  "DstLoad",
+  "Loss",
+  "SrcLoss",
+  "DstLoss",
+  "pLoss",
+  "Rate",
+  "SrcRate",
+  "DstRate",
+  "TcpRtt",
+  "SynAck",
+  "AckDat"
+ ],
+ "copies_bs2_dans_bs1": 286197,
+ "attaques_etiquetees_benin": 281529,
+ "bs1_flux": 442119,
+ "bs1_uniques": 179163,
+ "bs2_flux": 487574,
+ "H1": {
+  "seuil": {
+   "f1_macro": 0.9174564585445821,
+   "rappel": 0.981096450808065,
+   "precision": 0.9645114244044726,
+   "fpr": 0.1734341252699784,
+   "n": 53749,
+   "positifs": 44489,
+   "f1_ic": [
+    0.9141971803767084,
+    0.9206504399961879
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 1.0,
+     "n": 21152
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 128
+    },
+    "SYNFlood": {
+     "rappel": 0.16732673267326734,
+     "n": 1010
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 20
+    },
+    "SlowrateDoS": {
+     "rappel": 1.0,
+     "n": 10771
+    },
+    "TCPConnectScan": {
+     "rappel": 1.0,
+     "n": 22
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 11331
+    },
+    "UDPScan": {
+     "rappel": 1.0,
+     "n": 55
+    }
+   }
+  },
+  "rf": {
+   "f1_macro": 0.9997716893144248,
+   "rappel": 0.99991009013464,
+   "precision": 0.9999325660852365,
+   "fpr": 0.00032397408207343413,
+   "n": 53749,
+   "positifs": 44489,
+   "f1_ic": [
+    0.9996070149441288,
+    0.999934217718735
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 0.9999527231467473,
+     "n": 21152
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 128
+    },
+    "SYNFlood": {
+     "rappel": 1.0,
+     "n": 1010
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 20
+    },
+    "SlowrateDoS": {
+     "rappel": 0.9999071581097391,
+     "n": 10771
+    },
+    "TCPConnectScan": {
+     "rappel": 0.9545454545454546,
+     "n": 22
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 11331
+    },
+    "UDPScan": {
+     "rappel": 0.9818181818181818,
+     "n": 55
+    }
+   }
+  },
+  "xgb": {
+   "f1_macro": 0.9997716697898542,
+   "rappel": 0.99993256760098,
+   "precision": 0.9999100921555406,
+   "fpr": 0.00043196544276457883,
+   "n": 53749,
+   "positifs": 44489,
+   "f1_ic": [
+    0.9996065396539182,
+    0.9999344629101541
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 0.9999527231467473,
+     "n": 21152
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 128
+    },
+    "SYNFlood": {
+     "rappel": 1.0,
+     "n": 1010
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 20
+    },
+    "SlowrateDoS": {
+     "rappel": 1.0,
+     "n": 10771
+    },
+    "TCPConnectScan": {
+     "rappel": 0.9545454545454546,
+     "n": 22
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 11331
+    },
+    "UDPScan": {
+     "rappel": 0.9818181818181818,
+     "n": 55
+    }
+   }
+  }
+ },
+ "H2": {
+  "n_neufs": 267037,
+  "seuil": {
+   "f1_macro": 0.9697077971262607,
+   "rappel": 1.0,
+   "precision": 0.9834222857709133,
+   "fpr": 0.09926813416598378,
+   "n": 487574,
+   "positifs": 416796,
+   "f1_ic": [
+    0.961347189709308,
+    0.9775749195348843
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 1.0,
+     "n": 64691
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 542
+    },
+    "SYNFlood": {
+     "rappel": 1.0,
+     "n": 4929
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 10024
+    },
+    "SlowrateDoS": {
+     "rappel": 1.0,
+     "n": 37032
+    },
+    "TCPConnectScan": {
+     "rappel": 1.0,
+     "n": 10030
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 281529
+    },
+    "UDPScan": {
+     "rappel": 1.0,
+     "n": 8019
+    }
+   },
+   "latence_us": 0.09322399972006677,
+   "neufs": {
+    "f1_macro": 0.9861367834939234,
+    "rappel": 1.0,
+    "precision": 0.995969155981571,
+    "fpr": 0.05012531328320802,
+    "n": 267037,
+    "positifs": 247087
+   }
+  },
+  "variable_seuil": "sTtl",
+  "rf": {
+   "f1_macro": 0.999900818403441,
+   "rappel": 1.0,
+   "precision": 0.9999424211890025,
+   "fpr": 0.0003390884173048122,
+   "n": 487574,
+   "positifs": 416796,
+   "f1_ic": [
+    0.9998434776862203,
+    0.9999499292271199
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 1.0,
+     "n": 64691
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 542
+    },
+    "SYNFlood": {
+     "rappel": 1.0,
+     "n": 4929
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 10024
+    },
+    "SlowrateDoS": {
+     "rappel": 1.0,
+     "n": 37032
+    },
+    "TCPConnectScan": {
+     "rappel": 1.0,
+     "n": 10030
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 281529
+    },
+    "UDPScan": {
+     "rappel": 1.0,
+     "n": 8019
+    }
+   },
+   "latence_us": 1.7159419995732608,
+   "neufs": {
+    "f1_macro": 0.999715456854289,
+    "rappel": 1.0,
+    "precision": 0.9999150169156806,
+    "fpr": 0.0010526315789473684,
+    "n": 267037,
+    "positifs": 247087
+   }
+  },
+  "xgb": {
+   "f1_macro": 0.999876025913186,
+   "rappel": 0.9999880037236442,
+   "precision": 0.9999400214962957,
+   "fpr": 0.0003532171013591794,
+   "n": 487574,
+   "positifs": 416796,
+   "f1_ic": [
+    0.9998230715712998,
+    0.9999255981222696
+   ],
+   "par_attaque": {
+    "HTTPFlood": {
+     "rappel": 0.9999536256975468,
+     "n": 64691
+    },
+    "ICMPFlood": {
+     "rappel": 1.0,
+     "n": 542
+    },
+    "SYNFlood": {
+     "rappel": 0.9995942381821871,
+     "n": 4929
+    },
+    "SYNScan": {
+     "rappel": 1.0,
+     "n": 10024
+    },
+    "SlowrateDoS": {
+     "rappel": 1.0,
+     "n": 37032
+    },
+    "TCPConnectScan": {
+     "rappel": 1.0,
+     "n": 10030
+    },
+    "UDPFlood": {
+     "rappel": 1.0,
+     "n": 281529
+    },
+    "UDPScan": {
+     "rappel": 1.0,
+     "n": 8019
+    }
+   },
+   "latence_us": 1.072422000579536,
+   "neufs": {
+    "f1_macro": 0.9996341925432635,
+    "rappel": 0.9999797642126053,
+    "precision": 0.9999109686609686,
+    "fpr": 0.0011027568922305764,
+    "n": 267037,
+    "positifs": 247087
+   }
+  }
+ }
+}

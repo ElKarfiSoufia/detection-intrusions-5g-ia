@@ -1,0 +1,197 @@
+% Sections 1 à 5. Les résultats chiffrés viennent de chiffres.tex (src/chiffres_tex.py).
+% ============================================================ 1
+\section{Introduction}
+La 5G ne se résume pas à un débit plus élevé. Son cœur de réseau n'est plus un ensemble de boîtiers
+spécialisés, mais une collection de \emph{fonctions réseau} logicielles, souvent placées dans des
+conteneurs, qui s'appellent entre elles comme des services web~\cite{ts23501}. Cette architecture
+est souple, mais chaque interface ajoutée est aussi une porte possible. La 6G ira plus loin, avec
+l'IA et la détection radio intégrées au réseau lui-même~\cite{itu2160}.
+
+Un attaquant dispose donc de deux terrains. Sur le \textbf{plan utilisateur}, il sature le réseau
+ou le sonde, comme sur Internet. Sur le \textbf{plan de contrôle}, il vise la signalisation qui
+enregistre les abonnés et ouvre leurs sessions~: quelques messages bien choisis peuvent couper des
+utilisateurs sans saturer aucun lien. Les règles fixes d'un pare-feu couvrent mal cette variété,
+d'où l'intérêt de l'IA. Encore faut-il vérifier qu'elle fonctionne ailleurs que dans le
+laboratoire où elle a été entraînée.
+
+\paragraph{Question posée.} \emph{Un détecteur entraîné sur une station de base fonctionne-t-il
+encore sur une autre station, et face à une attaque jamais vue~? Sur le plan de contrôle, peut-il
+signaler une attaque sans confondre une affluence légitime avec elle~?}
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item Une analyse des menaces 5G/6G et une lecture critique des travaux voisins.
+\item Un contrôle des données qui change les conclusions~: une erreur d'étiquetage déjà signalée dans
+5G-NIDD, dont nous mesurons l'effet sur le transfert entre stations, et une autre dans 5GC~PFCP.
+\item Un détecteur évalué sur une autre station, sans les variables qui servent de raccourci.
+\item Un banc d'essai 5G observé sur trois interfaces, avec des règles de détection fixées avant les
+mesures, une contre-mesure mesurée et un test de l'IA agentique.
+\end{enumerate}
+
+\begin{enclair}
+Un détecteur d'intrusions est comme un vigile qu'on forme avec des photos. S'il a appris sur des
+photos mal légendées, il laissera passer des voleurs en étant sûr de lui. Une bonne partie de ce
+projet a consisté à vérifier les légendes, et cela a changé nos conclusions.
+\end{enclair}
+
+% ============================================================ 2
+\section{Menaces et vulnérabilités des réseaux 5G/6G}
+\subsection{Où un attaquant peut agir}
+Le téléphone (UE) se connecte à une station de base (gNB). L'AMF gère son enregistrement et sa
+mobilité, le SMF ses sessions de données, et l'UPF transporte son trafic vers Internet. Trois
+interfaces nous intéressent~: \textbf{N2}, entre la station et l'AMF (protocole NGAP)~; \textbf{N3},
+qui transporte le trafic des abonnés jusqu'à l'UPF~; et \textbf{N4}, par laquelle le SMF pilote l'UPF avec
+le protocole PFCP~\cite{ts29244}. Le tableau~\ref{tab:menaces} résume les menaces principales, en
+cohérence avec le panorama de l'ENISA~\cite{enisa}.
+
+\begin{table}[h]\centering\small
+\caption{Principales menaces, leur effet et l'endroit où les observer.}\label{tab:menaces}
+\begin{tabular}{G{2.8cm}G{5.2cm}G{3.4cm}G{3.0cm}}\toprule
+\rowcolor{inptblue}\hc{Menace} & \hc{Mécanisme et effet} & \hc{Parade prévue} & \hc{Observation}\\ \midrule
+DDoS du plan utilisateur & Inondations UDP, SYN, HTTP ou ICMP~; saturation des serveurs et de l'UPF & Filtrage, limitation de débit & N3 (testé)\\ \addlinespace
+Balayage de ports & Recherche de services exposés, prélude à une intrusion & Cloisonnement, pare-feu & Flux réseau (testé)\\ \addlinespace
+Usurpation d'identité & Faux abonné, fausse station ou fausse fonction & Authentification mutuelle, identité chiffrée (SUCI) & N1, N2, N4 (testé sur N4)\\ \addlinespace
+Attaque du plan de contrôle & Tempête d'enregistrements vers l'AMF, inondation PFCP vers l'UPF & Contrôle de congestion, IPsec & N2 et N4 (testé)\\ \addlinespace
+Compromission d'une fonction & Conteneur pris en main, qui parle au cœur avec ses privilèges & TLS et autorisation entre fonctions & Interfaces du cœur, N4 (testé en partie)\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quatre menaces à la loupe}
+\paragraph{Déni de service distribué.} Des objets connectés détournés envoient ensemble un trafic massif. En
+5G, le nombre d'appareils et le débit montant augmentent la force de frappe, et l'UPF est un point de
+passage obligé. Certaines attaques sont au contraire discrètes~: un déni de service \emph{lent} garde des
+connexions ouvertes presque sans trafic, ce qu'un seuil de débit ne voit pas.
+
+\paragraph{Usurpation d'identité.} La 5G corrige une faiblesse ancienne en chiffrant l'identité permanente de
+l'abonné et en imposant une authentification mutuelle~\cite{ts33501}. L'usurpation se déplace alors vers
+l'intérieur~: une machine qui se présente avec l'adresse d'une fonction légitime. C'est le cas du jeu de
+données PFCP étudié ici, où l'attaquant utilise l'adresse du vrai SMF.
+
+\paragraph{Attaque du plan de contrôle.} Trois propriétés rendent ce plan attirant. L'\textbf{asymétrie}~: une
+requête coûte peu à envoyer, mais oblige le cœur à créer un contexte ou à installer des règles. La
+\textbf{confiance interne}~: une fois à l'intérieur, une fonction est rarement remise en question. La
+\textbf{discrétion}~: aucun lien n'est saturé, l'opérateur ne voit que des abonnés coupés. Amponis
+\emph{et al.} montrent ainsi que des messages PFCP malveillants peuvent couper des
+abonnés~\cite{amponis}.
+
+\paragraph{Compromission d'une fonction réseau.} Les fonctions étant des logiciels, elles ont des failles
+logicielles. Une fonction compromise dispose de certificats valides~: la norme prévoit de protéger N4 par
+IPsec~\cite{ts33501}, mais un tunnel chiffré n'arrête pas un interlocuteur légitime devenu hostile. Seule
+l'observation de son comportement peut le trahir, d'où l'intérêt de la détection.
+
+\subsection{Ce que la 6G ajoute}
+La 6G hérite de ces menaces et en crée d'autres. L'IA intégrée au réseau devient elle-même une cible~:
+données d'entraînement empoisonnées, exemples conçus pour tromper un modèle, vol de modèle. La détection
+radio intégrée aux communications pose un problème de vie privée. La multiplication des acteurs et des
+équipements de périphérie élargit la surface à surveiller. Notre constat sur les étiquettes
+(section~\ref{sec:etiquettes}) montre d'ailleurs qu'il n'est pas nécessaire d'être attaqué~: une simple
+erreur dans les données suffit à rendre un modèle aveugle.
+
+% ============================================================ 3
+\section{L'IA pour détecter les intrusions~: état de l'art}
+\subsection{Quatre familles d'IA}
+\begin{table}[h]\centering\small
+\caption{Familles d'IA, intérêt, limite et place dans ce projet.}\label{tab:ia}
+\begin{tabular}{G{2.8cm}G{4.2cm}G{4.0cm}G{3.3cm}}\toprule
+\rowcolor{inptblue}\hc{Famille} & \hc{Intérêt} & \hc{Limite} & \hc{Dans ce projet}\\ \midrule
+Apprentissage supervisé & Précis et rapide sur les attaques connues & Dépend des étiquettes~; aveugle à la nouveauté & Random Forest~\cite{rf}, XGBoost~\cite{xgb}\\ \addlinespace
+Apprentissage profond non supervisé & N'apprend que le trafic normal, peut signaler l'inconnu & Fausses alertes, seuil délicat à régler & Autoencodeur~\cite{ae}\\ \addlinespace
+IA générative & Explique une alerte, produit des données rares & Réponses fausses mais convaincantes & Justification écrite des décisions\\ \addlinespace
+IA agentique & Enchaîne constat, décision et action & Risque d'agir à tort & Choix d'une contre-mesure\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Travaux voisins}
+Le tableau~\ref{tab:art} compare les travaux les plus proches du nôtre. Deux d'entre eux sont des projets
+étudiants publiés sur GitHub, sans relecture par des pairs~; nous les citons car ils ont trouvé, ou subi,
+le même problème que nous.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Travaux voisins et lien avec ce projet.}\label{tab:art}
+\begin{tabular}{G{2.9cm}G{5.6cm}G{6.1cm}}\toprule
+\rowcolor{inptblue}\hc{Travail} & \hc{Apport} & \hc{Ce que nous en retenons}\\ \midrule
+Samarakoon \emph{et al.}~\cite{nidd} & Créent 5G-NIDD et comparent des modèles sur un découpage aléatoire 70/30 & Les deux stations sont mélangées~: le transfert n'est pas mesuré\\ \addlinespace
+Ilias \emph{et al.}~\cite{ilias} & Réseau convolutif et mélange d'experts, jusqu'à 99,96~\% d'exactitude sur 5G-NIDD & Découpage aléatoire également~; score difficile à interpréter\\ \addlinespace
+Trinh \emph{et al.}~\cite{trinh} & Évaluation entre stations~: F1 de 0,997 sur place, 0,79 à 0,93 ailleurs & Le transfert est le vrai test\\ \addlinespace
+Permana \emph{et al.}~\cite{permana} (projet étudiant) & Signalent les 281\,529 flux mal étiquetés de BS1 et le raccourci du TTL & Antérieur à notre constat, que nous confirmons indépendamment\\ \addlinespace
+Alloush et Abdul~\cite{alloush} (projet étudiant) & BS1 vers BS2~: F1 de 46~\%, toute l'inondation UDP est manquée & Leur page ne mentionne pas l'erreur d'étiquetage, qui explique ce résultat\\ \midrule
+Li \emph{et al.}~\cite{pasd} & Détection sur N4 par l'enchaînement des messages PFCP & Rappellent qu'une étude antérieure plafonnait à 64,1~\% sur 5GC~PFCP\\ \addlinespace
+Garos \emph{et al.}~\cite{garos} & Comparent statistiques et apprentissage sur un banc d'essai 5G & Les méthodes statistiques l'emportent sur les attaques de volume\\ \addlinespace
+Manca \emph{et al.}~\cite{sage} & Modifient des attaques PFCP pour échapper aux détecteurs & Un bon score ne garantit pas la résistance à un attaquant adaptatif\\ \midrule
+Sharma \emph{et al.}~\cite{mobillm} & Agents à base de LLM pour réagir dans un réseau d'accès ouvert 6G & Approbation humaine avant de modifier la configuration\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Le problème que nous abordons}
+Sommer et Paxson ont montré que la détection d'intrusions est un terrain difficile pour l'apprentissage~: le
+trafic varie d'un réseau à l'autre et les erreurs coûtent cher~\cite{sommer}. Arp \emph{et al.} recensent
+dix pièges fréquents, dont les étiquettes inexactes, les fuites de données et les corrélations
+trompeuses~\cite{arp}. Nous avons rencontré les trois. D'où nos choix~: vérifier les étiquettes, tester sur
+une autre station, retirer les raccourcis et comparer toujours l'IA à une \textbf{règle simple}.
+
+% ============================================================ 4
+\section{Architecture du système proposé}
+Le système observe les deux plans et confie la réaction à une étape de triage
+(figure~\ref{fig:archi}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.94\linewidth]{figures/fig_archi.pdf}
+\caption{Architecture proposée. Les deux branches ont été évaluées séparément.}\label{fig:archi}
+\end{figure}
+
+\paragraph{Plan utilisateur.} Chaque flux est décrit par \nVars{} variables de comportement~: durée, nombre et
+taille des paquets, débits, pertes, délais. Random Forest et XGBoost classent les flux~; l'autoencodeur,
+qui n'apprend que le trafic normal, signale ce qu'il reconstruit mal.
+
+\paragraph{Plan de contrôle.} Nous avons écrit un lecteur de messages PFCP (N4) et NGAP (N2), contrôlé avec la
+bibliothèque Scapy pour l'un et avec le journal de l'AMF pour l'autre. Il résume le trafic par fenêtres de temps~: requêtes par type,
+réponses, refus, sessions distinctes, rythme. Deux détecteurs s'y appliquent. Le premier est
+\textbf{appris}~: une analyse en composantes principales (PCA), adaptée aux petits échantillons, modélise le
+trafic normal. Le second est une \textbf{règle simple}~: dans un cœur sain, les demandes légitimes aboutissent.
+On alerte donc quand au moins trois demandes d'une même fenêtre n'aboutissent pas.
+
+\paragraph{Triage et réaction.} Une alerte est résumée en quelques mesures, sans le nom de l'attaque. Le triage
+choisit une action dans une \textbf{liste fermée}~: bloquer la source, limiter son débit ou ne rien faire. Le
+choix est fait soit par une règle fixe, soit par un modèle de langage local (\texttt{llama3.2:3b} avec
+Ollama). Une réponse hors liste est rejetée~: un modèle de langage ne doit jamais pouvoir exécuter une
+commande libre sur un réseau.
+
+% ============================================================ 5
+\section{Données et protocole}\label{sec:protocole}
+\paragraph{Données publiques.} \textbf{5G-NIDD}~\cite{nidd} contient le trafic d'un réseau d'essai 5G à Oulu,
+capté sur deux stations, BS1 (\bsUnBrut{} flux) et BS2 (\bsDeux{} flux), avec huit familles d'attaque.
+\textbf{5GC~PFCP}~\cite{pfcpdata} contient quatre attaques de quatre heures sur l'interface N4.
+
+\paragraph{Variables retirées.} Une variable peut désigner l'attaquant au lieu de décrire l'attaque. Nous
+retirons les adresses, ports, identifiants et horodatages. Deux raccourcis moins visibles sont aussi
+exclus~: le \textbf{TTL} et le nombre de sauts, qui dépendent de la machine et de sa position~; et
+\texttt{IdleTime}, qui n'est pas une durée comme son nom le suggère, mais une date, constante pour chaque session
+d'enregistrement.
+
+\paragraph{Banc d'essai.} Open5GS~2.8 et UERANSIM tournent dans deux espaces réseau isolés. Nous avons enregistré
+trois sessions d'activité normale (abonnés qui arrivent, téléchargent et repartent) et une session
+d'\textbf{affluence}, où 40~abonnés se reconnectent en même temps, sept fois de suite. Les attaques sont trois
+inondations PFCP par un faux SMF, une tempête d'enregistrements d'abonnés inconnus et une inondation UDP par
+un abonné.
+
+\paragraph{Règles d'évaluation.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item Entraînement sur une station, test sur l'autre, dans les deux sens, sans réglage d'après la station de test.
+\item Sur le banc d'essai, des sessions séparées servent à apprendre, à régler le seuil et à tester.
+\item Intervalles à 95~\%~: par blocs de 1\,000 flux consécutifs pour le F1, méthode de Wilson pour les taux.
+\end{itemize}
+
+\paragraph{Hypothèses.} Les critères ont été enregistrés dans Git avant les mesures correspondantes.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \textbf{H1}~: sur la même station, l'IA dépasse un seuil simple.
+\item \textbf{H2}~: sur l'autre station, le F1 macro reste d'au moins 0,80.
+\item \textbf{H3}~: l'autoencodeur détecte au moins 5 familles inconnues sur 8, avec au plus 5~\% de fausses alertes.
+\item \textbf{H4}~: sur le banc d'essai, le détecteur PCA atteint un rappel de 0,90 avec au plus 5~\% de fausses
+alertes, y compris pendant une affluence. \textbf{H5}~: il retrouve aussi les attaques publiques.
+\item \textbf{H6}~: la règle simple fait de même, dès 10 requêtes d'attaque par seconde.
+\item \textbf{H7}~: transposée à N2 et N3, elle détecte la tempête et l'inondation UDP en 10~s au plus, avec au
+plus 5~\% de fausses alertes.
+\end{itemize}
+La règle de H6 avait été trouvée en regardant d'anciennes captures. Nous l'avons donc figée, puis jugée sur
+des sessions enregistrées ensuite. Tous les écarts au protocole initial sont listés en
+annexe~\ref{sec:annexe}, y compris nos erreurs.

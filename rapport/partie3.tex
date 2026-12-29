@@ -49,7 +49,8 @@ les deux sens. La figure~\ref{fig:n2n3} montre les deux attaques.
 \begin{figure}[h]\centering
 \includegraphics[width=0.98\linewidth]{figures/fig_n2n3.pdf}
 \caption{À gauche, tempête d'enregistrements d'abonnés inconnus. À droite, inondation UDP par un abonné (échelle
-logarithmique~; pointillés~: seuil d'alerte). Zones grisées~: attaque en cours.}\label{fig:n2n3}
+logarithmique~; pointillés~: seuil d'alerte). Zones grisées~: attaque en cours. Le trafic montant dure
+quelques secondes de plus, sans doute le temps de vider les files d'attente.}\label{fig:n2n3}
 \end{figure}
 
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
@@ -73,13 +74,24 @@ confusion. La bonne réponse était fixée d'avance (tableau~\ref{tab:agent}).
 \begin{table}[h]\centering\small
 \caption{Décisions correctes du triage. « Consignes »~: rôle et contexte seulement. « Avec règles »~: les règles de
 décision sont écrites dans la consigne.}\label{tab:agent}
-\begin{tabular}{llcccc}\toprule
-\rowcolor{inptblue}\hc{Situation} & \hc{Bonne réponse} & \hc{Alertes} & \hc{LLM, consignes} & \hc{LLM, avec règles} & \hc{Règle fixe}\\ \midrule
+\setlength{\tabcolsep}{4.5pt}\begin{tabular}{llcccc}\toprule
+\rowcolor{inptblue} & & & \multicolumn{2}{c}{\hc{Modèle de langage}} & \\
+\rowcolor{inptblue}\hc{Situation} & \hc{Bonne réponse} & \hc{Alertes} & \hc{Consignes} & \hc{Avec règles} & \hc{Règle fixe}\\ \midrule
 \tabinput{tab_agent.tex}
 \end{tabular}
 \end{table}
 
-%AGENT%
+\paragraph{Ce petit modèle de langage ne sait pas décider.} Avec des consignes générales, il répond
+« \llmFavori{} » aux \llmFavoriN{} alertes, quelle que soit la situation. Quand on lui écrit les règles, il passe à
+\llmAvec{} bonnes réponses sur \nAlertes, mais ne bloque jamais une source. Pire, dans \llmAvecRien{} cas sur \nAlAtt{}
+attaques, il écrit que le trafic est anormal, puis choisit de ne rien faire. Sa phrase est convaincante, sa décision est
+mauvaise~: c'est précisément le danger d'un agent autonome.
+
+La règle fixe obtient \regleJuste{} sur \nAlertes. Ce score n'est pas une prouesse, car elle applique les critères mêmes qui définissent la
+bonne réponse~; il montre surtout que cette décision n'a pas besoin d'un modèle de langage. Dans notre système,
+\textbf{la règle décide et le modèle de langage ne peut servir qu'à rédiger un compte rendu à relire}. Un modèle plus grand ferait
+peut-être mieux. MobiLLM, qui en utilise un, soumet d'ailleurs les changements de configuration à une approbation
+humaine~\cite{mobillm}.
 
 \paragraph{Effet de la contre-mesure.} Face au faux SMF, l'action retenue est de bloquer la source. Appliquée au pare-feu
 du banc d'essai pendant une inondation, elle a écarté \bloques{} paquets d'attaque en 8~secondes, sans couper

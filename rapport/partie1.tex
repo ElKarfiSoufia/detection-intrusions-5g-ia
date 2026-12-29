@@ -90,6 +90,9 @@ erreur dans les données suffit à rendre un modèle aveugle.
 % ============================================================ 3
 \section{L'IA pour détecter les intrusions~: état de l'art}
 \subsection{Quatre familles d'IA}
+Le tableau~\ref{tab:ia} résume ce que chaque famille d'IA apporte à la détection d'intrusions, et la place que nous lui
+donnons.
+
 \begin{table}[h]\centering\small
 \caption{Familles d'IA, intérêt, limite et place dans ce projet.}\label{tab:ia}
 \begin{tabular}{G{2.8cm}G{4.2cm}G{4.0cm}G{3.3cm}}\toprule
@@ -114,7 +117,7 @@ Samarakoon \emph{et al.}~\cite{nidd} & Créent 5G-NIDD et comparent des modèles
 Ilias \emph{et al.}~\cite{ilias} & Réseau convolutif et mélange d'experts, jusqu'à 99,96~\% d'exactitude sur 5G-NIDD & Découpage aléatoire également~; score difficile à interpréter\\ \addlinespace
 Trinh \emph{et al.}~\cite{trinh} & Évaluation entre stations~: F1 de 0,997 sur place, 0,79 à 0,93 ailleurs & Le transfert est le vrai test\\ \addlinespace
 Permana \emph{et al.}~\cite{permana} (projet étudiant) & Signalent les 281\,529 flux mal étiquetés de BS1 et le raccourci du TTL & Antérieur à notre constat, que nous confirmons indépendamment\\ \addlinespace
-Alloush et Abdul~\cite{alloush} (projet étudiant) & BS1 vers BS2~: F1 de 46~\%, toute l'inondation UDP est manquée & Leur page ne mentionne pas l'erreur d'étiquetage, qui explique ce résultat\\ \midrule
+Alloush et Abdul~\cite{alloush} (projet étudiant) & BS1 vers BS2~: F1 de 46~\%, toute l'inondation UDP est manquée & Leur page ne mentionne pas l'erreur d'étiquetage, cause très probable de ce résultat\\ \midrule
 Li \emph{et al.}~\cite{pasd} & Détection sur N4 par l'enchaînement des messages PFCP & Rappellent qu'une étude antérieure plafonnait à 64,1~\% sur 5GC~PFCP\\ \addlinespace
 Garos \emph{et al.}~\cite{garos} & Comparent statistiques et apprentissage sur un banc d'essai 5G & Les méthodes statistiques l'emportent sur les attaques de volume\\ \addlinespace
 Manca \emph{et al.}~\cite{sage} & Modifient des attaques PFCP pour échapper aux détecteurs & Un bon score ne garantit pas la résistance à un attaquant adaptatif\\ \midrule
@@ -160,7 +163,7 @@ commande libre sur un réseau.
 \section{Données et protocole}\label{sec:protocole}
 \paragraph{Données publiques.} \textbf{5G-NIDD}~\cite{nidd} contient le trafic d'un réseau d'essai 5G à Oulu,
 capté sur deux stations, BS1 (\bsUnBrut{} flux) et BS2 (\bsDeux{} flux), avec huit familles d'attaque.
-\textbf{5GC~PFCP}~\cite{pfcpdata} contient quatre attaques de quatre heures sur l'interface N4.
+Le jeu \textbf{5GC~PFCP}~\cite{pfcpdata} contient, lui, quatre attaques de quatre heures sur l'interface N4.
 
 \paragraph{Variables retirées.} Une variable peut désigner l'attaquant au lieu de décrire l'attaque. Nous
 retirons les adresses, ports, identifiants et horodatages. Deux raccourcis moins visibles sont aussi

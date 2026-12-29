@@ -1,7 +1,6 @@
 #!/bin/bash
-# Réaction mesurée sur le testbed. La DÉCISION de l'agent est calculée côté Windows
-# (où tourne Ollama) ; ce script reçoit seulement le NOM de l'action, l'applique dans
-# le lab et mesure l'effet. Aucun JSON ne passe par la ligne de commande.
+# Réaction mesurée sur le banc d'essai. L'action est choisie par la règle de triage (src/agent.py) ;
+# ce script reçoit seulement son nom, l'applique dans le lab et mesure l'effet.
 #   reponse.sh <bloquer_source|limiter_debit|aucune_action>
 # Écrit results/reponse_mesures.json : {"avant":{...},"apres":{...}}
 set -u

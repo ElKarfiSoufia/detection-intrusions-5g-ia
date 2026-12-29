@@ -6,8 +6,8 @@ détecteur d'intrusions fondé sur l'IA, sur ces deux plans. Il s'appuie sur deu
 
 \textbf{Des données trompeuses.} Dans 5G-NIDD, \attBenin{} flux d'une inondation UDP sont étiquetés « bénins », soit
 \partBenin{} du trafic bénin publié. Cette erreur avait été signalée~; nous montrons qu'elle fait croire à tort que les
-modèles échouent dès qu'on change de station de base. Dans 5GC~PFCP, l'étiquette suit l'adresse et non le contenu, ce
-qui plafonne tout modèle à environ 60~\% d'exactitude.
+modèles échouent dès qu'on change de station de base. Dans 5GC~PFCP, l'étiquette suit l'adresse et non le contenu, et
+notre modèle y plafonne à environ 60~\% d'exactitude.
 
 \textbf{Un transfert réussi pour les attaques connues.} Étiquettes corrigées et variables trompeuses retirées, les modèles
 supervisés gardent un F1 macro de \invRFC{} à \invXGBC{} sur la station qu'ils n'ont jamais vue. L'autoencodeur, censé
@@ -15,8 +15,9 @@ repérer les attaques inconnues, reste en revanche instable et sonne trop souven
 
 \textbf{Une règle simple plus fiable que l'IA sur le plan de contrôle.} Le détecteur appris confond une affluence
 d'abonnés avec une attaque dans \pcaAfflTaux{} des secondes. Une règle fondée sur le protocole, « les demandes
-aboutissent-elles~? », ne se trompe jamais sur des sessions enregistrées après qu'elle a été figée, et s'étend à deux autres
-interfaces. %RESUMEAGENT%
+aboutissent-elles~? », n'a donné aucune fausse alerte sur des sessions enregistrées après qu'elle a été figée, et s'étend
+à deux autres interfaces. Enfin, un petit modèle de langage chargé de choisir la contre-mesure ne prend que \llmAvec{} bonnes
+décisions sur \nAlertes, même avec des règles écrites~: la décision doit rester à une règle vérifiable.
 Ces résultats, obtenus en laboratoire, restent à confirmer sur un réseau réel.
 
 \smallskip\noindent\textbf{Mots-clés :} 5G, 6G, détection d'intrusions, apprentissage automatique, PFCP, NGAP, qualité des
@@ -30,7 +31,8 @@ confirm a known labelling error in 5G-NIDD (\attBenin{} attack flows marked ``be
 models fail on another base station. Once labels are corrected and shortcut features removed, supervised models keep a macro
 F1 of \invRFC{} to \invXGBC{} on an unseen station, whereas an autoencoder remains unreliable on unknown attacks. On the
 control plane, a learned detector mistakes a legitimate crowd for an attack, while a protocol-based rule, frozen before the
-test sessions were recorded, raises no false alarm.\par}
+test sessions were recorded, raises no false alarm. A small
+language model asked to choose the countermeasure is right in only \llmAvec{} of \nAlertes{} cases.\par}
 
-{\small\setcounter{tocdepth}{1}\tableofcontents}
+{\small\setcounter{tocdepth}{1}\setlength{\parskip}{0pt}\sommairecompact\tableofcontents}
 \clearpage

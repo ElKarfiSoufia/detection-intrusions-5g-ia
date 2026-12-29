@@ -101,7 +101,7 @@ def controle(m):
 def agent(m):
     A, B = lire("agent.json"), lire("reponse_mesures.json")
     act = lambda x, c: x[c]["action"] if isinstance(x[c], dict) else x[c]
-    G = [("Faux SMF ou abonné qui inonde", "bloquer_source", "bloquer la source"), ("Tempête par la station de base", "limiter_debit", "limiter le débit"),
+    G = [("Faux SMF ou abonné inondant", "bloquer_source", "bloquer la source"), ("Tempête d'enregistrements", "limiter_debit", "limiter le débit"),
          ("Trafic légitime", "aucune_action", "ne rien faire")]
     L = []
     for n, att, t in G:
@@ -112,7 +112,7 @@ def agent(m):
     ecrire("tab_agent.tex", L)
     m["nAlertes"], m["llmSans"], m["llmAvec"], m["regleJuste"] = len(A), *tot
     k, n = Counter(act(x, "llm") for x in A).most_common(1)[0]
-    m["llmFavori"], m["llmFavoriN"], m["llmDelai"] = k.replace("_", " "), n, fr(sorted(x["delai_s"] for x in A)[len(A) // 2], 1)
+    m["llmFavori"], m["llmFavoriN"], m["llmDelai"] = k.replace("_", " ").replace("debit", "le débit"), n, fr(sorted(x["delai_s"] for x in A)[len(A) // 2], 1)
     att = [x for x in A if x["attendu"] != "aucune_action"]
     m["nAlAtt"], m["llmSansRien"], m["llmAvecRien"] = len(att), sum(act(x, "llm") == "aucune_action" for x in att), sum(act(x, "llm_avec_regles") == "aucune_action" for x in att)
     m["bloques"], m["ueAvant"], m["ueApres"] = ent(B["apres"]["paquets_bloques_8s"]), B["avant"]["ue_joignables"], B["apres"]["ue_joignables"]

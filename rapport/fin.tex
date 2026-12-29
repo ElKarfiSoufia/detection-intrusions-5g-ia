@@ -25,19 +25,20 @@
 
 \appendix
 \section{Écarts au protocole et erreurs corrigées}\label{sec:annexe}
-Le protocole initial, daté du 29~décembre 2026, a connu treize amendements, tous conservés dans le dépôt
+Le protocole initial, daté du 29~décembre 2026, a connu quatorze amendements, tous conservés dans le dépôt
 (\texttt{protocole/protocole.md}). Le tableau~\ref{tab:erreurs} résume ceux qui ont changé des résultats. Nous
 avons vu des scores sur BS2 avant la version finale~: BS2 n'est donc pas un test vierge au sens strict. Aucun
-réglage n'a toutefois été choisi d'après ces scores, sauf la variante exploratoire, présentée comme telle.
+réglage n'a toutefois été choisi d'après ces scores, sauf la variante exploratoire, présentée comme telle. Le retrait de
+\texttt{IdleTime} se justifie par sa nature, mais nous savions déjà qu'il améliorait le résultat.
 
-\begin{table}[h]\centering\small
+\begin{table}[H]\centering\small
 \caption{Principales corrections et effet sur les conclusions.}\label{tab:erreurs}
 \begin{tabular}{G{4.9cm}G{4.9cm}G{4.6cm}}\toprule
 \rowcolor{inptblue}\hc{Problème} & \hc{Effet observé} & \hc{Correction}\\ \midrule
 Étiquette d'un fichier de BS2 mal lue par notre code & Random Forest semblait se transférer, XGBoost non & Étiquette tirée d'une autre colonne, totaux vérifiés\\ \addlinespace
 Copie de BS2 dans BS1, étiquetée « Benign » & Tous les modèles semblaient échouer sur BS2 & Copies retirées de BS1\\ \addlinespace
 Horodatage caché dans \texttt{IdleTime} & Balayages manqués à tort sur BS2 & Variable retirée\\ \addlinespace
-Agent testé sur douze alertes identiques, puis sur un exemple présent dans ses consignes & Conclusions sans valeur & Alertes distinctes, consignes neutres\\ \addlinespace
+Agent testé sur un exemple présent dans ses consignes, puis sur douze alertes identiques & Conclusions sans valeur & Alertes distinctes, consignes neutres\\ \addlinespace
 Détecteur PCA jugé sur un seul tirage de 58~secondes & Taux de fausses alertes très instable & Sessions séparées, plus longues\\ \addlinespace
 Autoencodeur modifié après un premier échec (transformation logarithmique) & Rappel plus élevé & Changement déclaré, effet mesuré sur BS1\\ \bottomrule
 \end{tabular}

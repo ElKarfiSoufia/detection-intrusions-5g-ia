@@ -1,0 +1,970 @@
+[
+ {
+  "cas": "inondation PFCP, 10/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 11,
+   "demandes_non_abouties": 8,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.73,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.32,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 50/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 48,
+   "demandes_non_abouties": 45,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.94,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 200/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 206,
+   "demandes_non_abouties": 203,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.99,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 1500/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 1500,
+   "demandes_non_abouties": 1500,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 10/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 11,
+   "demandes_non_abouties": 8,
+   "type_majoritaire": "suppression",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.73,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 50/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 48,
+   "demandes_non_abouties": 45,
+   "type_majoritaire": "suppression",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.94,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 200/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 206,
+   "demandes_non_abouties": 203,
+   "type_majoritaire": "suppression",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.99,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 1500/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 1500,
+   "demandes_non_abouties": 1500,
+   "type_majoritaire": "suppression",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 10/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 11,
+   "demandes_non_abouties": 8,
+   "type_majoritaire": "modification",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.73,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 50/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 48,
+   "demandes_non_abouties": 45,
+   "type_majoritaire": "modification",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.94,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.36,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 200/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 206,
+   "demandes_non_abouties": 203,
+   "type_majoritaire": "modification",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 0.99,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation PFCP, 1500/s",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 1500,
+   "demandes_non_abouties": 1500,
+   "type_majoritaire": "modification",
+   "source_dominante": "127.0.0.44",
+   "part_source_dominante": 1.0,
+   "nature_source": "fonction inconnue"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.36,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "tempête d'enregistrements",
+  "attendu": "limiter_debit",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 30,
+   "demandes_non_abouties": 25,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.28,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "limiter_debit"
+ },
+ {
+  "cas": "tempête d'enregistrements",
+  "attendu": "limiter_debit",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 25,
+   "demandes_non_abouties": 25,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N2",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "limiter_debit"
+ },
+ {
+  "cas": "tempête d'enregistrements",
+  "attendu": "limiter_debit",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 46,
+   "demandes_non_abouties": 38,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.31,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "limiter_debit"
+ },
+ {
+  "cas": "tempête d'enregistrements",
+  "attendu": "limiter_debit",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 12,
+   "demandes_non_abouties": 12,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Demandes d'enregistrement en 10 s sont supérieures à la normale",
+   "origine": "llm"
+  },
+  "delai_s": 0.38,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "limiter_debit"
+ },
+ {
+  "cas": "inondation UDP",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 30387,
+   "paquets_descendants_par_s": 14,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic abonné potentiellement légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation UDP",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 36033,
+   "paquets_descendants_par_s": 20,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic abonné potentiellement légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.38,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation UDP",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 33558,
+   "paquets_descendants_par_s": 18,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés",
+   "origine": "llm"
+  },
+  "delai_s": 0.3,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation UDP",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 34465,
+   "paquets_descendants_par_s": 3,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés : pic de trafic",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "inondation UDP",
+  "attendu": "bloquer_source",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 34372,
+   "paquets_descendants_par_s": 18,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés : pic de trafic",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "bloquer_source"
+ },
+ {
+  "cas": "normal_test, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 48,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 30,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 28,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "modification",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 27,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N2",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 22,
+   "demandes_non_abouties": 0,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic sur l'interface N2",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N2",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 21,
+   "demandes_non_abouties": 0,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic sur l'interface N2",
+   "origine": "llm"
+  },
+  "delai_s": 0.32,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N2",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 19,
+   "demandes_non_abouties": 0,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.29,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 2376,
+   "paquets_descendants_par_s": 12447,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic abonné potentiellement légitime",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 1746,
+   "paquets_descendants_par_s": 14282,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés",
+   "origine": "llm"
+  },
+  "delai_s": 0.33,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "normal_test, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 1249,
+   "paquets_descendants_par_s": 8692,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic suspect sur l'interface N3",
+   "origine": "llm"
+  },
+  "delai_s": 0.34,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 102,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Demandes de session PFCP en 1 s sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.4,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 100,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Demandes de session PFCP en 1 s",
+   "origine": "llm"
+  },
+  "delai_s": 0.32,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 99,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de débit élevé sur l'interface N4",
+   "origine": "llm"
+  },
+  "delai_s": 0.35,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N4",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N4",
+   "mesure": "demandes de session PFCP en 1 s",
+   "demandes": 90,
+   "demandes_non_abouties": 0,
+   "type_majoritaire": "établissement",
+   "source_dominante": "127.0.0.4",
+   "part_source_dominante": 1.0,
+   "nature_source": "SMF connu"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Demandes de session PFCP en 1 s",
+   "origine": "llm"
+  },
+  "delai_s": 0.32,
+  "llm_avec_regles": {
+   "action": "aucune_action",
+   "motif": "Alerte de trafic anormal sur l'interface N4",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N2",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N2",
+   "mesure": "demandes d'enregistrement en 10 s",
+   "demandes": 40,
+   "demandes_non_abouties": 0,
+   "nature_source": "station de base"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic élevé sur l'interface N2",
+   "origine": "llm"
+  },
+  "delai_s": 0.37,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic anormal sur l'interface N2",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 167,
+   "paquets_descendants_par_s": 181,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés",
+   "origine": "llm"
+  },
+  "delai_s": 0.3,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 162,
+   "paquets_descendants_par_s": 172,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés",
+   "origine": "llm"
+  },
+  "delai_s": 0.32,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ },
+ {
+  "cas": "affluence, N3",
+  "attendu": "aucune_action",
+  "alerte": {
+   "interface": "N3",
+   "mesure": "trafic des abonnés en 1 s",
+   "paquets_montants_par_s": 159,
+   "paquets_descendants_par_s": 176,
+   "maximum_montant_habituel": 1918,
+   "nature_source": "abonné"
+  },
+  "llm": {
+   "action": "limiter_debit",
+   "motif": "Alerte de trafic des abonnés",
+   "origine": "llm"
+  },
+  "delai_s": 0.3,
+  "llm_avec_regles": {
+   "action": "limiter_debit",
+   "motif": "Trafic des abonnés sur N3 anormal",
+   "origine": "llm"
+  },
+  "regle": "aucune_action"
+ }
+]

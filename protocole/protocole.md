@@ -199,6 +199,10 @@ au sens strict.
   chaque profil par sa fréquence non plus ; les deux ensemble le rendent détectable. Rapporté à part
   (variante `ameliore`), sans modifier le verdict de H2.
 
+- **A14 — panne pendant l'évaluation de l'agent.** Une première exécution de A12 donnait 39/39 au modèle
+  de langage. C'était faux : une mise à jour d'Ollama avait effacé le modèle, et la règle de secours
+  répondait à sa place. Résultat écarté ; l'évaluation s'arrête désormais si le modèle ne répond pas.
+
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 
 | Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |

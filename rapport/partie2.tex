@@ -47,8 +47,9 @@ corrigées, dans les deux sens.}
 
 Ce résultat ne vient pas d'une simple récitation. Beaucoup de flux d'attaque très courts se ressemblent d'une
 station à l'autre. En ne gardant que les \nNeufs{} flux de BS2 dont le profil exact n'existe pas dans BS1,
-Random Forest atteint encore \deuxRFCneufs, contre \deuxSeuilCneufs{} pour le seuil simple. L'IA apporte donc
-un gain réel, pour environ \latRF~µs de calcul par flux.
+Random Forest atteint encore \deuxRFCneufs{} et XGBoost \deuxXGBCneufs, contre \deuxSeuilCneufs{} pour le seuil simple. Dans
+l'autre sens, XGBoost tient aussi (\invXGBCneufs), mais Random Forest descend à \invRFCneufs, près des \invSeuilCneufs{} du
+seuil simple. L'IA apporte donc un gain réel, XGBoost étant ici le plus régulier.
 
 \subsection{Deux raccourcis trompeurs}
 Le tableau~\ref{tab:raccourcis} montre ce qui se passe si l'on remet les deux variables exclues. Avec le
@@ -70,7 +71,7 @@ Avec l'horodatage caché & \deuxSeuilH & \deuxRFH & \deuxXGBH\\ \bottomrule
 
 \subsection{Ce que le score global cache}
 Le tableau~\ref{tab:attaques} détaille chaque famille. Malgré un F1 de \deuxRFC, le balayage TCP Connect est
-presque entièrement manqué. Nous avons cherché pourquoi. Chacune de ses sondes est un paquet isolé, et
+presque entièrement manqué. Nous avons cherché pourquoi. Presque toutes ses sondes sont des paquets isolés, et
 \ambBenin{} flux normaux de BS1 ont exactement le même profil. Presque tous sont des paquets UDP, mais nos
 variables n'indiquent pas le protocole.
 

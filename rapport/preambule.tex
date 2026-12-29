@@ -6,6 +6,7 @@
 \usepackage[english,french]{babel}
 \usepackage[a4paper,margin=2.4cm]{geometry}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{amsmath,amssymb}
@@ -51,3 +52,5 @@
 \makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
 \newcolumntype{G}[1]{>{\raggedright\arraybackslash}p{#1}}
 \addto\captionsfrench{\def\tablename{Tableau}}
+% Sommaire resserré : une ligne par section
+\makeatletter\newcommand{\sommairecompact}{\renewcommand*{\l@section}{\@dottedtocline{1}{0em}{1.6em}}}\makeatother

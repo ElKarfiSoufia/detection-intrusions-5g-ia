@@ -29,27 +29,48 @@ Changer de station ou regarder le contenu révèle le problème.
 \end{enclair}
 
 \subsection{Changer de station de base (H1 et H2)}
-Sur la même station, les modèles atteignent un F1 macro de \unRFC, contre \unSeuilC{} pour le meilleur seuil
-simple~: \textbf{H1 est vérifiée}. Mais un tirage aléatoire place dans le test des flux très proches de ceux
-de l'entraînement. Le vrai test est l'autre station (figure~\ref{fig:transfert}).
+Sur la même station, Random Forest et XGBoost atteignent un F1 macro de \unRFC, contre \unSeuilC{} pour le
+meilleur seuil sur une seule variable~: \textbf{H1 est vérifiée}. Mais un tirage aléatoire place dans le test des flux
+très proches de ceux de l'entraînement~: un petit arbre de décision à trois niveaux y obtient déjà \unArbreC. Le vrai
+test est l'autre station (figure~\ref{fig:transfert}).
 
 \begin{figure}[h]\centering
-\includegraphics[width=0.80\linewidth]{figures/fig_transfert.pdf}
-\caption{F1 macro sur une station absente de l'entraînement (barres d'erreur~: intervalle à
-95~\%).}\label{fig:transfert}
+\includegraphics[width=0.88\linewidth]{figures/fig_transfert.pdf}
+\caption{F1 macro sur une station absente de l'entraînement. Random Forest et XGBoost~: moyenne de cinq tirages
+(barres d'erreur~: enveloppe des intervalles à 95~\%).}\label{fig:transfert}
 \end{figure}
 
 Avec les étiquettes publiées, le F1 tombe à \deuxRFP{} pour Random Forest et \deuxXGBP{} pour XGBoost. On
 conclurait à un défaut de généralisation, et c'est ce que nous avions d'abord écrit. C'était faux~: avec les
 étiquettes corrigées, les mêmes modèles atteignent \deuxRFC~\deuxRFCic{} et \deuxXGBC~\deuxXGBCic. Dans
-l'autre sens, de BS2 vers BS1, ils obtiennent \invRFC{} et \invXGBC. \textbf{H2 est vérifiée sur les données
-corrigées, dans les deux sens.}
+l'autre sens, de BS2 vers BS1, ils obtiennent en moyenne \invRFC{} (de \invRFCmin{} à \invRFCmax{} selon le tirage)
+et \invXGBC. Même le plus mauvais tirage dépasse 0,80~: \textbf{H2 est vérifiée sur les données corrigées, dans les
+deux sens.}
 
-Ce résultat ne vient pas d'une simple récitation. Beaucoup de flux d'attaque très courts se ressemblent d'une
-station à l'autre. En ne gardant que les \nNeufs{} flux de BS2 dont le profil exact n'existe pas dans BS1,
-Random Forest atteint encore \deuxRFCneufs{} et XGBoost \deuxXGBCneufs, contre \deuxSeuilCneufs{} pour le seuil simple. Dans
-l'autre sens, XGBoost tient aussi (\invXGBCneufs), mais Random Forest descend à \invRFCneufs, près des \invSeuilCneufs{} du
-seuil simple. L'IA apporte donc un gain réel, XGBoost étant ici le plus régulier.
+\paragraph{Ce que l'IA apporte vraiment.} Le petit arbre, lisible par un humain, obtient \deuxArbreC{} et \invArbreC~: en
+F1, les modèles plus lourds ne font guère mieux. Leur intérêt se voit dans les fausses alertes
+(tableau~\ref{tab:gain}). De BS1 vers BS2, l'arbre signale à tort \deuxArbreCfpr{} des flux normaux, contre
+\deuxRFCfpr{} pour Random Forest. Pour un opérateur qui voit passer des millions de flux, cet écart est décisif. Aucun
+modèle ne gagne toutefois partout~: Random Forest laisse passer une partie des inondations SYN et UDP dans un sens, et
+XGBoost sonne plus souvent à tort dans l'autre.
+
+\begin{table}[h]\centering\small
+\caption{Transfert entre stations, étiquettes corrigées. FA~: part de fausses alertes. F1 neufs~: F1 sur les seuls flux dont le
+profil exact n'existe pas dans l'entraînement.}\label{tab:gain}
+\begin{tabular}{lcccccc}\toprule
+\rowcolor{inptblue} & \multicolumn{3}{c}{\hc{BS1 vers BS2}} & \multicolumn{3}{c}{\hc{BS2 vers BS1}}\\
+\rowcolor{inptblue}\hc{Modèle} & \hc{F1} & \hc{FA} & \hc{F1 neufs} & \hc{F1} & \hc{FA} & \hc{F1 neufs}\\ \midrule
+Seuil simple & \deuxSeuilC & \deuxSeuilCfpr & \deuxSeuilCneufs & \invSeuilC & \invSeuilCfpr & \invSeuilCneufs\\
+Petit arbre (3 niveaux) & \deuxArbreC & \deuxArbreCfpr & \deuxArbreCneufs & \invArbreC & \invArbreCfpr & \invArbreCneufs\\
+Random Forest & \deuxRFC & \deuxRFCfpr & \deuxRFCneufs & \invRFC & \invRFCfpr & \invRFCneufs\\
+XGBoost & \deuxXGBC & \deuxXGBCfpr & \deuxXGBCneufs & \invXGBC & \invXGBCfpr & \invXGBCneufs\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Portée de ce résultat.} Le score ne vient pas d'une simple récitation, puisque les modèles réussissent aussi sur les
+\nNeufs{} flux de BS2 au profil jamais rencontré. Mais le changement reste modéré~: les deux stations appartiennent au même réseau, le
+serveur attaqué est le même et les familles d'attaque sont identiques. Changer d'opérateur ou de matériel serait un
+test plus sévère.
 
 \subsection{Deux raccourcis trompeurs}
 Le tableau~\ref{tab:raccourcis} montre ce qui se passe si l'on remet les deux variables exclues. Avec le
@@ -78,8 +99,8 @@ variables n'indiquent pas le protocole.
 Ajouter le protocole ne suffit pas, et tenir compte de la fréquence de chaque profil non plus. \textbf{Les deux
 ensemble} rendent cette famille détectable, et le F1 monte à \deuxRFA{} pour Random Forest et \deuxXGBA{} pour
 XGBoost. Cette amélioration a été trouvée en regardant les résultats sur BS2~: elle est
-\emph{exploratoire} et devra être confirmée sur d'autres données. Dans l'autre sens, Random Forest laisse d'ailleurs échapper une partie de
-l'inondation UDP (F1 de \invRFA), contrairement à XGBoost (\invXGBA).
+\emph{exploratoire} et devra être confirmée sur d'autres données. Dans l'autre sens, XGBoost la confirme (\invXGBA), mais
+Random Forest reste irrégulier (de \invRFAmin{} à \invRFAmax{} selon le tirage).
 
 \begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Rappel par attaque sur la station de test (en gras~: attaque manquée, rappel inférieur à

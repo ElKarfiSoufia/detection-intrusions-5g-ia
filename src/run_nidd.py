@@ -1,4 +1,4 @@
-"""Évaluation du plan utilisateur sur 5G-NIDD (H1, H2, H3), selon les amendements A7 et A8.
+"""Évaluation du plan utilisateur sur 5G-NIDD (H1, H2, H3), selon les amendements A7, A8 et A17.
 
 Usage : python run_nidd.py <variante>
   publie           étiquettes telles que publiées
@@ -27,12 +27,13 @@ GRAINES = range(5)
 GARDER = {"avec_ttl": nidd.TOPOLOGIE, "avec_horodatage": nidd.HORODATAGE}
 
 
-def modeles():
+def modeles(graine=0):
     return {
         "seuil": DecisionTreeClassifier(max_depth=1, class_weight="balanced", random_state=0),
-        "rf": E.random_forest(n_estimators=120),
+        "arbre": DecisionTreeClassifier(max_depth=3, class_weight="balanced", random_state=0),
+        "rf": E.random_forest(n_estimators=120, graine=graine),
         "xgb": XGBClassifier(n_estimators=250, max_depth=6, learning_rate=0.1, subsample=0.8,
-                             eval_metric="logloss", n_jobs=6, random_state=0, tree_method="hist"),
+                             eval_metric="logloss", n_jobs=6, random_state=graine, tree_method="hist"),
     }
 
 
@@ -49,7 +50,20 @@ def mesurer(d, alerte):
     return E.resume(d["y"], alerte) | {"f1_ic": E.ic_blocs(d["y"], alerte), "par_attaque": par_attaque(d, alerte)}
 
 
-def transfert(train, test, cols, frequences=False):
+def resumer_graines(L):
+    """Moyenne des graines, étendue, et enveloppe des intervalles de confiance de chaque graine."""
+    moy = lambda f: float(np.mean([f(r) for r in L]))
+    f1 = [r["f1_macro"] for r in L]
+    return {"f1_macro": float(np.mean(f1)), "f1_min": min(f1), "f1_max": max(f1), "graines": len(L), "fpr": moy(lambda r: r["fpr"]),
+            "fpr_max": max(r["fpr"] for r in L), "rappel": moy(lambda r: r["rappel"]),
+            "f1_ic": [min(r["f1_ic"][0] for r in L), max(r["f1_ic"][1] for r in L)],
+            "par_attaque": {a: {"rappel": moy(lambda r: r["par_attaque"][a]["rappel"]), "min": min(r["par_attaque"][a]["rappel"] for r in L),
+                                "n": v["n"]} for a, v in L[0]["par_attaque"].items()},
+            "neufs": {k: moy(lambda r: r["neufs"][k]) for k in ("f1_macro", "fpr")} | {"n": L[0]["neufs"]["n"], "f1_min": min(r["neufs"]["f1_macro"] for r in L)},
+            "latence_us": L[0]["latence_us"]}
+
+
+def transfert(train, test, cols, frequences=False, graines=1):
     """Entraîne sur une station, teste sur l'autre ; score aussi les seuls flux au profil jamais vu."""
     y = test["y"].to_numpy()
     if frequences:
@@ -59,15 +73,19 @@ def transfert(train, test, cols, frequences=False):
     M = nidd.Matrice(u, cols)
     X, neuf = M(test), ~nidd.deja_vus(train, test, cols)
     out = {"n_neufs": int(neuf.sum())}
-    for nom, m in modeles().items():
-        if frequences and nom == "rf":
-            m.set_params(class_weight=None)
-        p = m.fit(M(u), u["y"], sample_weight=u["poids"] if frequences else None).predict(X)
-        out[nom] = mesurer(test, p) | {"latence_us": 1000 * E.latence_par_lot(m.predict, X[:50000]),
-                                       "neufs": E.resume(y[neuf], p[neuf])}
-        if nom == "seuil":
-            out["variable_seuil"] = cols[int(m.tree_.feature[0])]
-    return out
+    Xu, essais = M(u), {}
+    for g in range(graines):
+        for nom, m in modeles(g).items():
+            if g and nom in ("seuil", "arbre"):  # sans hasard : une seule fois suffit
+                continue
+            if frequences and nom == "rf":
+                m.set_params(class_weight=None)
+            p = m.fit(Xu, u["y"], sample_weight=u["poids"] if frequences else None).predict(X)
+            essais.setdefault(nom, []).append(mesurer(test, p) | {"neufs": E.resume(y[neuf], p[neuf]),
+                "latence_us": 1000 * E.latence_par_lot(m.predict, X[:50000]) if g == 0 else None})
+            if nom == "seuil":
+                out["variable_seuil"] = cols[int(m.tree_.feature[0])]
+    return out | {nom: resumer_graines(L) for nom, L in essais.items()}
 
 
 def autoencodeur(bs1, bs2, cols):
@@ -112,9 +130,10 @@ def principal(variante):
     if variante == "ameliore":
         a, b = nidd.ajouter_protocole(bs1), nidd.ajouter_protocole(bs2)
         cols = nidd.colonnes_X(bs1) + ["p_tcp", "p_udp", "p_icmp"]
-        res = {"variante": variante, "n_variables": len(cols), "H2": transfert(a, b, cols, True), "H2_inverse": transfert(b, a, cols, True)}
+        res = {"variante": variante, "n_variables": len(cols), "H2": transfert(a, b, cols, True, len(GRAINES)),
+               "H2_inverse": transfert(b, a, cols, True, len(GRAINES))}
         for k in ("H2", "H2_inverse"):
-            print(variante, k, {m: round(res[k][m]["f1_macro"], 3) for m in ("seuil", "rf", "xgb")}, flush=True)
+            print(variante, k, {m: [round(res[k][m][x], 3) for x in ("f1_macro", "f1_min", "f1_max")] for m in ("arbre", "rf", "xgb")}, flush=True)
         (RESULTATS / f"nidd_{variante}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
         return
     cols = nidd.colonnes_X(bs1, GARDER.get(variante, ()))
@@ -127,11 +146,12 @@ def principal(variante):
     tr, te = train_test_split(u, test_size=0.3, stratify=u["y"], random_state=0)
     M = nidd.Matrice(tr, cols)
     res["H1"] = {n: mesurer(te, m.fit(M(tr), tr["y"]).predict(M(te))) for n, m in modeles().items()}
-    res["H2"] = transfert(bs1, bs2, cols)
-    f = lambda d: {k: round(d[k]["f1_macro"], 3) for k in ("seuil", "rf", "xgb")}
+    graines = len(GRAINES) if variante in ("corrige", "publie") else 1
+    res["H2"] = transfert(bs1, bs2, cols, graines=graines)
+    f = lambda d: {k: (round(d[k]["f1_macro"], 3), round(d[k].get("f1_min", 0), 3), round(d[k]["fpr"], 4)) for k in ("seuil", "arbre", "rf", "xgb")}
     print(variante, len(cols), "variables | H1", f(res["H1"]), "| BS1->BS2", f(res["H2"]), flush=True)
     if variante == "corrige":
-        res["H2_inverse"] = transfert(bs2, bs1, cols)
+        res["H2_inverse"] = transfert(bs2, bs1, cols, graines=graines)
         res["connexions_ambigues"] = connexions_ambigues(bs1, cols)
         print("BS2->BS1", f(res["H2_inverse"]), "| profils TCP Connect :", res["connexions_ambigues"], flush=True)
     if variante in ("corrige", "publie"):

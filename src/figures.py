@@ -63,19 +63,19 @@ def architecture():
 
 def transfert():
     p, c = lire("nidd_publie.json"), lire("nidd_corrige.json")
-    M = [("seuil", "Seuil simple"), ("rf", "Random Forest"), ("xgb", "XGBoost")]
+    M = [("seuil", "Seuil simple"), ("arbre", "Petit arbre\n(3 niveaux)"), ("rf", "Random Forest"), ("xgb", "XGBoost")]
     S = [("BS1 vers BS2, étiquettes publiées", p["H2"], ORANGE, "////"), ("BS1 vers BS2, étiquettes corrigées", c["H2"], BLEU, ""),
          ("BS2 vers BS1, étiquettes corrigées", c["H2_inverse"], AQUA, "")]
     fig, ax = plt.subplots(figsize=(7.2, 3.3))
     for i, (nom, d, coul, hach) in enumerate(S):
         v = np.array([d[m]["f1_macro"] for m, _ in M]); ic = np.array([d[m]["f1_ic"] for m, _ in M])
-        x = np.arange(3) + (i - 1) * .27
+        x = np.arange(4) + (i - 1) * .27
         ax.bar(x, v, .25, color=coul, hatch=hach, edgecolor="white", linewidth=0, label=nom,
                yerr=np.clip([v - ic[:, 0], ic[:, 1] - v], 0, None), error_kw=dict(lw=1, ecolor=ENCRE, capsize=2.5))
         for a, b, h in zip(x, v, ic[:, 1]):
             ax.text(a, max(b, h) + .02, fr(b), ha="center", fontsize=8.4, color=ENCRE)
-    ax.axhline(.8, color=GRIS, lw=1.2, ls=(0, (6, 4)), zorder=0); ax.text(2.52, .8, "critère\nH2 : 0,80", fontsize=8, color=GRIS, va="center")
-    ax.set_xticks(range(3), [n for _, n in M]); ax.set_ylabel("F1 macro sur l'autre station"); ax.set_xlim(-.5, 2.5); ax.set_ylim(0, 1.12)
+    ax.axhline(.8, color=GRIS, lw=1.2, ls=(0, (6, 4)), zorder=0); ax.text(3.52, .8, "critère\nH2 : 0,80", fontsize=8, color=GRIS, va="center")
+    ax.set_xticks(range(4), [n for _, n in M]); ax.set_ylabel("F1 macro sur l'autre station"); ax.set_xlim(-.5, 3.5); ax.set_ylim(0, 1.12)
     ax.yaxis.set_major_formatter(virgule); ax.grid(axis="y")
     ax.legend(frameon=False, fontsize=8.2, ncol=1, loc="upper center", bbox_to_anchor=(.5, 1.33))
     sauver(fig, "fig_transfert.pdf")
@@ -95,10 +95,27 @@ def inconnue():
     sauver(fig, "fig_inconnue.pdf")
 
 
+def variables():
+    """Fausses alertes pendant une affluence : mêmes détecteurs, nourris de volumes ou de proportions."""
+    L = lire("controle.json")["N4"]["legitime"]; D = [("lof", "Local Outlier Factor"), ("iforest", "Isolation Forest"), ("svm", "One-Class SVM"), ("pca", "PCA")]
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 2.6), sharey=True)
+    for ax, s, titre in zip(axes, ("affluence", "affluence2"), ("Première session (découverte)", "Session de confirmation")):
+        for y, (k, _) in enumerate(D):
+            a, b = (100 * L[s][f"{k}_{t}"]["taux"] for t in ("volumes", "proportions"))
+            ax.plot([a, b], [y, y], color="#c2c2c2", lw=2, zorder=1)
+            ax.plot(a, y, "D", ms=7, color=ORANGE, mec="white", mew=1, label="volumes" if y == 0 else None); ax.plot(b, y, "o", ms=8, color=BLEU, mec="white", mew=1, label="proportions" if y == 0 else None)
+            ax.text(max(a, b) + 2, y, fr(a, 0), va="center", fontsize=8.4, color=ENCRE)
+        ax.axvline(5, color=GRIS, lw=1.2, ls=(0, (6, 4)), zorder=0); ax.set_title(titre, fontsize=9.5, color=ENCRE)
+        ax.set_yticks(range(4), [n for _, n in D]); ax.set_xlim(-2, 60); ax.set_ylim(-.6, 3.6); ax.grid(axis="x"); ax.set_xlabel("Fausses alertes (% des secondes)")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, ["variables : " + x for x in l], frameon=False, fontsize=8.4, ncol=2, loc="upper center", bbox_to_anchor=(.55, 1.07))
+    sauver(fig, "fig_variables.pdf")
+
+
 def debit_faible():
     d = {int(k): v for k, v in lire("controle.json")["N4"]["debit"].items()}; x = sorted(d)
     fig, ax = plt.subplots(figsize=(5.8, 2.7))
-    for k, n, coul, m in (("pca", "Détecteur PCA", BLEU, "o"), ("regle", "Règle simple", ORANGE, "s")):
+    for k, n, coul, m in (("svm_proportions", "One-Class SVM, proportions", BLEU, "o"), ("pca_volumes", "PCA, volumes", AQUA, "^"), ("regle", "Règle simple", ORANGE, "s")):
         ax.plot(x, [d[i][k] for i in x], color=coul, lw=2, marker=m, ms=6, mec="white", mew=1, label=n)
     ax.set_xscale("log"); ax.set_xticks(x, [str(i) for i in x]); ax.minorticks_off(); ax.set_ylim(0, 1.06); ax.yaxis.set_major_formatter(virgule)
     ax.set_xlabel("Débit de l'attaque (requêtes par seconde, échelle log)"); ax.set_ylabel("Part des secondes\nd'attaque détectées"); ax.grid(axis="y")
@@ -107,14 +124,14 @@ def debit_faible():
 
 
 def testbed():
-    r = lire("controle.json")["N4"]; s = r["serie"]; t, m, sc, a = (np.array(s[k]) for k in ("t", "msg_s", "score", "attaque"))
+    s = lire("controle.json")["N4"]["serie"]; t, m, sc, a = (np.array(s[k]) for k in ("t", "msg_s", "score", "attaque"))
     d0, d1 = t[a].min(), t[a].max() + 1
     fig, (h, b) = plt.subplots(2, 1, figsize=(6.8, 3.6), sharex=True)
     for ax, v, coul in ((h, m, BLEU), (b, sc, ORANGE)):
         ax.axvspan(d0, d1, color="#efefef", lw=0); ax.plot(t, v, color=coul, lw=1.8, marker="o", ms=3); ax.set_yscale("log"); ax.grid(axis="y")
     h.set_ylabel("Messages\nPFCP / s"); b.set_ylabel("Score\nd'anomalie"); b.set_xlabel("Temps (s)")
     h.text((d0 + d1) / 2, m.max() * .28, "inondation en cours", ha="center", fontsize=8.6, color=GRIS)
-    b.axhline(r["seuil"], color=GRIS, lw=1.3, ls=(0, (6, 4))); b.text(d1 - 1, r["seuil"] * 2.2, "seuil d'alerte", ha="right", fontsize=8.4, color=GRIS)
+    b.axhline(s["seuil"], color=GRIS, lw=1.3, ls=(0, (6, 4))); b.text(d1 - 1, s["seuil"] * 2.2, "seuil d'alerte", ha="right", fontsize=8.4, color=GRIS)
     sauver(fig, "fig_testbed.pdf")
 
 
@@ -136,5 +153,5 @@ def autres_interfaces():
 
 
 if __name__ == "__main__":
-    for f in (architecture, transfert, inconnue, debit_faible, testbed, autres_interfaces):
+    for f in (architecture, transfert, inconnue, variables, debit_faible, testbed, autres_interfaces):
         f(); print("ok", f.__name__)

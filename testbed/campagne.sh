@@ -4,7 +4,7 @@
 # Trois points d'observation par session : N4 (lo, PFCP), N2 (v-coeur, NGAP) et compteurs N3 (v-coeur).
 # Usage (root, WSL) : campagne.sh initiale | confirmation
 set -u
-B=/home/dex/ids5g; C=ids5g; R=ids5gran; UE=$B/UERANSIM/build/nr-ue
+B="${IDS5G_BASE:-$HOME/ids5g}"; export IDS5G_BASE="$B"; C=ids5g; R=ids5gran; UE=$B/UERANSIM/build/nr-ue
 ICI="$(cd "$(dirname "$0")" && pwd)"; DEST="$ICI/../data/testbed"
 nsC="ip netns exec $C"; nsR="ip netns exec $R"
 declare -a CAP=()

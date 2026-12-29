@@ -28,27 +28,6 @@ def resume(y, p):
     }
 
 
-def ic_bootstrap(y, p, stat, n=1000, blocs=None, graine=0):
-    """IC 95 % par bootstrap ; si blocs est donné, rééchantillonne des blocs (flux liés)."""
-    rng = np.random.default_rng(graine)
-    y, p = np.asarray(y), np.asarray(p)
-    vals = []
-    if blocs is None:
-        idx = np.arange(len(y))
-        for _ in range(n):
-            e = rng.choice(idx, len(idx), replace=True)
-            vals.append(stat(y[e], p[e]))
-    else:
-        blocs = np.asarray(blocs)
-        uniq = np.unique(blocs)
-        groupes = {b: np.where(blocs == b)[0] for b in uniq}
-        for _ in range(n):
-            e = np.concatenate([groupes[b] for b in rng.choice(uniq, len(uniq), replace=True)])
-            vals.append(stat(y[e], p[e]))
-    v = np.array([x for x in vals if np.isfinite(x)])
-    return float(np.nanmean(v)), float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))
-
-
 def ic_blocs(y, p, taille=1000, n=2000, graine=0):
     """IC 95 % du F1 macro en rééchantillonnant des blocs de flux consécutifs (flux d'une même rafale liés)."""
     y, p = np.asarray(y).astype(int), np.asarray(p).astype(int)
@@ -58,14 +37,6 @@ def ic_blocs(y, p, taille=1000, n=2000, graine=0):
     vp, fp, fn, vn = (t @ c.T).T
     f1 = (2 * vp / np.maximum(2 * vp + fp + fn, 1) + 2 * vn / np.maximum(2 * vn + fp + fn, 1)) / 2
     return [float(np.percentile(f1, 2.5)), float(np.percentile(f1, 97.5))]
-
-
-def seuil_sur_validation(score_val, y_val, fpr_cible=0.05):
-    """Plus bas seuil dont le FPR sur la validation bénigne ne dépasse pas la cible."""
-    s = np.sort(score_val[y_val == 0])
-    if len(s) == 0:
-        return float(np.median(score_val))
-    return float(s[min(len(s) - 1, int(np.ceil((1 - fpr_cible) * len(s))) - 1)])
 
 
 def latence_par_lot(fn, X, repet=5):
@@ -79,6 +50,6 @@ def latence_par_lot(fn, X, repet=5):
     return float(np.median(t))
 
 
-def random_forest(n_estimators=200, **kw):
-    return RandomForestClassifier(n_estimators=n_estimators, n_jobs=6, random_state=0,
+def random_forest(n_estimators=200, graine=0, **kw):
+    return RandomForestClassifier(n_estimators=n_estimators, n_jobs=6, random_state=graine,
                                   class_weight="balanced_subsample", **kw)

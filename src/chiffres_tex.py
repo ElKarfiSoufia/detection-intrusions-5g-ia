@@ -9,6 +9,7 @@ import json
 from collections import Counter
 
 from paths import CODE, RESULTATS
+from run_pfcp import wilson
 
 RAP = CODE / "rapport"
 FAM = [("HTTPFlood", "Inondation HTTP"), ("ICMPFlood", "Inondation ICMP"), ("SYNFlood", "Inondation SYN"), ("UDPFlood", "Inondation UDP"),
@@ -31,11 +32,13 @@ def plan_utilisateur(m):
     m["partBenin"], m["beninPublie"] = pct(P["attaques_etiquetees_benin"] / P["totaux_publies"]["benins"]), ent(P["totaux_publies"]["benins"])
     m["bsUnBrut"], m["bsUn"], m["bsUnUniques"], m["bsDeux"] = ent(P["bs1_flux"]), ent(C["bs1_flux"]), ent(C["bs1_uniques"]), ent(C["bs2_flux"])
     m["nVars"] = C["n_variables"]
-    M = (("Seuil", "seuil"), ("RF", "rf"), ("XGB", "xgb"))
+    M = (("Seuil", "seuil"), ("Arbre", "arbre"), ("RF", "rf"), ("XGB", "xgb"))
     for suf, d in (("P", P), ("C", C), ("T", T), ("H", H), ("A", A)):
         for h, H_ in (("un", "H1"), ("deux", "H2"), ("inv", "H2_inverse")):
             for a, b in M if H_ in d else ():
                 r = d[H_][b]
+                if "f1_min" in r:
+                    m[f"{h}{a}{suf}min"], m[f"{h}{a}{suf}max"] = fr(r["f1_min"], 3 if r["f1_min"] >= .995 else 2), fr(r["f1_max"], 3 if .995 <= r["f1_max"] < .9995 else 2)
                 m[f"{h}{a}{suf}"], m[f"{h}{a}{suf}fpr"] = fr(r["f1_macro"], 3 if .995 <= r["f1_macro"] < .9995 else 2), petit(r["fpr"])
                 m[f"{h}{a}{suf}ic"] = f"[{fr(r['f1_ic'][0])}~; {fr(r['f1_ic'][1])}]"
                 if "neufs" in r:
@@ -73,33 +76,46 @@ def audit(m):
 def controle(m):
     K = lire("controle.json")
     n4, n2, n3 = K["N4"], K["N2"], K["N3"]
-    s = n4["secondes_actives"]
+    leg, s = n4["legitime"], n4["secondes_actives"]
     m["secApp"], m["secReg"] = s["normal_app"], s["normal_reg"]
-    lignes = [(f"Trafic normal", n4["legitime"]["normal_test"]), ("Affluence (reconnexions massives)", n4["legitime"]["affluence"]),
-              ("Captures publiques sans attaque", n4["legitime"]["public_sans_attaque"])]
-    L = [rf"{n} & {ent(x['pca']['n'])} & {ic(x['pca'])} & {ic(x['regle'])}\\" for n, x in lignes] + [r"\midrule"]
-    pire = lambda G, k: min((x[k] for x in G.values()), key=lambda w: w["taux"])
+    C = ("pca_volumes", "svm_volumes", "svm_proportions", "regle")
+    court = lambda w: rf"{fr(100 * w['taux'], 0)} [{fr(100 * w['ic'][0], 0)}~; {fr(100 * w['ic'][1], 0)}]"
+    ligne = lambda n, x: rf"{n} & {ent(x['regle']['n'])} & " + " & ".join(court(x[c]) for c in C) + r"\\"
+    L = [r"\multicolumn{6}{l}{\emph{Fausses alertes, premier test}}\\", ligne("Activité normale", leg["normal_test"]), ligne("Affluence", leg["affluence"]),
+         r"\multicolumn{6}{l}{\emph{Fausses alertes, confirmation}}\\", ligne("Activité normale", leg["normal_test2"]), ligne("Affluence", leg["affluence2"]),
+         ligne("Captures publiques sans attaque", leg["public_sans_attaque"]), r"\midrule\multicolumn{6}{l}{\emph{Attaques détectées (variante la moins bien vue)}}\\"]
     for n, G in (("Inondations du banc d'essai", n4["attaques"]), ("Attaques publiques", n4["public"])):
-        L.append(rf"{n} & {ent(sum(x['pca']['n'] for x in G.values()))} & {pct(pire(G, 'pca')['taux'], 1)} & {pct(pire(G, 'regle')['taux'], 1)}\\")
+        L.append(rf"{n} & {ent(sum(x['regle']['n'] for x in G.values()))} & " + " & ".join(fr(100 * min(x[c]["taux"] for x in G.values()), 1) for c in C) + r"\\")
     ecrire("tab_controle.tex", L + [r"\bottomrule"])
-    for a, b in (("Test", "normal_test"), ("Affl", "affluence"), ("Pub", "public_sans_attaque")):
-        x = n4["legitime"][b]
-        m[f"nQ{a}"], m[f"pca{a}"], m[f"regle{a}"] = ent(x["pca"]["n"]), ic(x["pca"]), ic(x["regle"])
-    m["pcaAfflTaux"] = pct(n4["legitime"]["affluence"]["pca"]["taux"])
-    for d, n in (("2", "Deux"), ("5", "Cinq"), ("10", "Dix")):
-        m[f"dil{n}Pca"], m[f"dil{n}Regle"] = pct(n4["debit"][d]["pca"]), pct(n4["debit"][d]["regle"])
+    for a, b in (("Test", "normal_test"), ("Affl", "affluence"), ("TestB", "normal_test2"), ("AfflB", "affluence2"), ("Ech", "echecs2"), ("Pub", "public_sans_attaque")):
+        x = leg[b]
+        m[f"nQ{a}"] = ent(x["regle"]["n"])
+        for c, n in (("pca_volumes", "pca"), ("pca_proportions", "pcaProp"), ("svm_volumes", "svmVol"), ("svm_proportions", "svm"), ("regle", "regle")):
+            m[f"{n}{a}"], m[f"{n}{a}Taux"] = ic(x[c]), pct(x[c]["taux"])
+    for a, b in (("Affl", "affluence"), ("AfflB", "affluence2")):
+        for t, n in (("volumes", "vol"), ("proportions", "prop")):
+            v = [leg[b][f"{k}_{t}"]["taux"] for k in ("pca", "iforest", "svm", "lof")]
+            m[f"{n}{a}Min"], m[f"{n}{a}Max"] = pct(min(v)), pct(max(v))
+    for d, n in (("1", "Un"), ("2", "Deux"), ("5", "Cinq"), ("10", "Dix")):
+        for c, k in (("Pca", "pca_volumes"), ("Svm", "svm_proportions"), ("Regle", "regle")):
+            m[f"dil{n}{c}"] = pct(n4["debit"][d][k])
     for x, p in ((n2, "Ndeux"), (n3, "Ntrois")):
-        for a, b in (("Test", "normal_test"), ("Affl", "affluence")):
-            m[f"fa{p}{a}"], m[f"nb{p}{a}"] = ic(x["legitime"][b]), ent(x["legitime"][b]["n"])
-    t, u = n2["tempete"], n3["udp"]
-    m["tempDelai"], m["tempDem"], m["tempSans"], m["tempRappel"] = fr(t["delai_s"], 0), t["demandes_max"], t["sans_suite_max"], f"{t['k']}/{t['n']}"
-    m["afflDem"], m["afflSans"] = n2["legitime"]["affluence"]["demandes_max"], n2["legitime"]["affluence"]["sans_suite_max"]
-    m["udpDelai"], m["udpMax"], m["udpMbit"], m["udpRappel"] = fr(u["delai_s"], 0), ent(u["montant_max"]), ent(u["montant_mbit_max"]), f"{u['k']}/{u['n']}"
-    m["udpDesc"], m["habituel"] = ent(u["descendant_median"]), ent(n3["habituel_max"])
+        G = [x["legitime"][k] for k in ("normal_test", "affluence", "normal_test2", "affluence2")]
+        m[f"fa{p}"], m[f"nb{p}"], m[f"haut{p}"] = sum(g["k"] for g in G), ent(sum(g["n"] for g in G)), pct(wilson(sum(g["k"] for g in G), sum(g["n"] for g in G))["ic"][1], 1)
+    e = n2["legitime"]["echecs2"]
+    m["echTaux"], m["echK"], m["echN"], m["echMax"], m["echTotal"] = ic(e), e["k"], e["n"], e["sans_suite_max"], e["sans_suite_total"]
+    T, U = list(n2["attaques"].values()), list(n3["attaques"].values())
+    fourch = lambda v, d=0: fr(min(v), d) if fr(min(v), d) == fr(max(v), d) else f"{fr(min(v), d)} à {fr(max(v), d)}"
+    m["nTempetes"], m["tempDelai"], m["tempDem"], m["tempSans"] = len(T), fourch([t["delai_s"] for t in T]), max(t["demandes_max"] for t in T), max(t["sans_suite_max"] for t in T)
+    m["tempK"], m["tempN"] = sum(t["k"] for t in T), sum(t["n"] for t in T)
+    m["afflDem"] = max(n2["legitime"][k]["demandes_max"] for k in ("affluence", "affluence2"))
+    m["nUdp"], m["udpDelai"], m["udpMin"], m["udpMax"] = len(U), fourch([u["delai_s"] for u in U]), ent(min(u["montant_max"] for u in U)), ent(max(u["montant_max"] for u in U))
+    m["udpMbit"], m["udpK"], m["udpN"], m["habituel"] = ent(max(u["montant_mbit_max"] for u in U)), sum(u["k"] for u in U), sum(u["n"] for u in U), ent(n3["habituel_max"])
 
 
 def agent(m):
-    A, B = lire("agent.json"), lire("reponse_mesures.json")
+    A = lire("agent.json")
+    R = [json.loads(x) for x in (RESULTATS / "reponse_mesures.jsonl").read_text(encoding="utf-8").splitlines()]
     act = lambda x, c: x[c]["action"] if isinstance(x[c], dict) else x[c]
     G = [("Faux SMF ou abonné inondant", "bloquer_source", "bloquer la source"), ("Tempête d'enregistrements", "limiter_debit", "limiter le débit"),
          ("Trafic légitime", "aucune_action", "ne rien faire")]
@@ -115,7 +131,8 @@ def agent(m):
     m["llmFavori"], m["llmFavoriN"], m["llmDelai"] = k.replace("_", " ").replace("debit", "le débit"), n, fr(sorted(x["delai_s"] for x in A)[len(A) // 2], 1)
     att = [x for x in A if x["attendu"] != "aucune_action"]
     m["nAlAtt"], m["llmSansRien"], m["llmAvecRien"] = len(att), sum(act(x, "llm") == "aucune_action" for x in att), sum(act(x, "llm_avec_regles") == "aucune_action" for x in att)
-    m["bloques"], m["ueAvant"], m["ueApres"] = ent(B["apres"]["paquets_bloques_8s"]), B["avant"]["ue_joignables"], B["apres"]["ue_joignables"]
+    m["nBlocages"], m["bloques"] = len(R), ent(round(min(r["apres"]["paquets_bloques_8s"] for r in R), -3))
+    m["ueAvant"], m["ueApres"] = (min(r[k]["ue_joignables"] for r in R) for k in ("avant", "apres"))
 
 
 def ecrire(nom, lignes):

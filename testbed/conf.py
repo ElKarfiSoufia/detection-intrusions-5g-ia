@@ -1,12 +1,13 @@
 """Génère les configurations du testbed dans un dossier à part (lecture seule sur /etc/open5gs)."""
 import copy
 import json
+import os
 import pathlib
 import sys
 
 import yaml
 
-BASE = pathlib.Path("/home/dex/ids5g")
+BASE = pathlib.Path(os.environ.get("IDS5G_BASE", pathlib.Path.home() / "ids5g"))
 CONF, LOG = BASE / "conf", BASE / "log"
 COEUR, RADIO = "10.99.0.1", "10.99.0.2"
 NFS = ["nrf", "scp", "ausf", "udm", "udr", "pcf", "nssf", "bsf", "smf", "upf", "amf"]

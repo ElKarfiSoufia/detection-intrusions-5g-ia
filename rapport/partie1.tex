@@ -24,8 +24,9 @@ signaler une attaque sans confondre une affluence légitime avec elle~?}
 \item Un contrôle des données qui change les conclusions~: une erreur d'étiquetage déjà signalée dans
 5G-NIDD, dont nous mesurons l'effet sur le transfert entre stations, et une autre dans 5GC~PFCP.
 \item Un détecteur évalué sur une autre station, sans les variables qui servent de raccourci.
-\item Un banc d'essai 5G observé sur trois interfaces, avec des règles de détection fixées avant les
-mesures, une contre-mesure mesurée et un test de l'IA agentique.
+\item Un banc d'essai 5G observé sur trois interfaces, avec des règles fixées avant les mesures. Il montre que le choix des
+variables compte plus que celui du modèle.
+\item Une contre-mesure mesurée et un test de l'IA agentique.
 \end{enumerate}
 
 \begin{enclair}
@@ -148,9 +149,9 @@ qui n'apprend que le trafic normal, signale ce qu'il reconstruit mal.
 
 \paragraph{Plan de contrôle.} Nous avons écrit un lecteur de messages PFCP (N4) et NGAP (N2), contrôlé avec la
 bibliothèque Scapy pour l'un et avec le journal de l'AMF pour l'autre. Il résume le trafic par fenêtres de temps~: requêtes par type,
-réponses, refus, sessions distinctes, rythme. Deux détecteurs s'y appliquent. Le premier est
-\textbf{appris}~: une analyse en composantes principales (PCA), adaptée aux petits échantillons, modélise le
-trafic normal. Le second est une \textbf{règle simple}~: dans un cœur sain, les demandes légitimes aboutissent.
+réponses, refus, sessions distinctes, rythme. Deux types de détecteurs s'y appliquent. Les premiers sont
+\textbf{appris} sur le trafic normal~: analyse en composantes principales (PCA) et One-Class SVM, adaptés aux petits
+échantillons. Le second est une \textbf{règle simple}~: dans un cœur sain, les demandes légitimes aboutissent.
 On alerte donc quand au moins trois demandes d'une même fenêtre n'aboutissent pas.
 
 \paragraph{Triage et réaction.} Une alerte est résumée en quelques mesures, sans le nom de l'attaque. Le triage
@@ -175,7 +176,8 @@ d'enregistrement.
 trois sessions d'activité normale (abonnés qui arrivent, téléchargent et repartent) et une session
 d'\textbf{affluence}, où 40~abonnés se reconnectent en même temps, sept fois de suite. Les attaques sont trois
 inondations PFCP par un faux SMF, une tempête d'enregistrements d'abonnés inconnus et une inondation UDP par
-un abonné.
+un abonné, ces deux dernières jouées quatre fois. Une seconde campagne a servi de confirmation~: activité normale, affluence et
+téléphones mal configurés.
 
 \paragraph{Règles d'évaluation.}
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
@@ -194,7 +196,9 @@ alertes, y compris pendant une affluence. \textbf{H5}~: il retrouve aussi les at
 \item \textbf{H6}~: la règle simple fait de même, dès 10 requêtes d'attaque par seconde.
 \item \textbf{H7}~: transposée à N2 et N3, elle détecte la tempête et l'inondation UDP en 10~s au plus, avec au
 plus 5~\% de fausses alertes.
+\item \textbf{H8}~: nourri de proportions au lieu de volumes, un détecteur appris (One-Class SVM) ne dépasse pas 5~\% de fausses alertes,
+même en affluence, et atteint un rappel de 0,90 dès 2~requêtes d'attaque par seconde.
 \end{itemize}
-La règle de H6 avait été trouvée en regardant d'anciennes captures. Nous l'avons donc figée, puis jugée sur
+H6 et H8 viennent d'observations faites sur des captures antérieures. Nous les avons donc figées, puis jugées sur
 des sessions enregistrées ensuite. Tous les écarts au protocole initial sont listés en
 annexe~\ref{sec:annexe}, y compris nos erreurs.

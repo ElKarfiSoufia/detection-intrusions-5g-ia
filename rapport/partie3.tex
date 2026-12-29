@@ -1,50 +1,70 @@
 % Sections 7 à 9 : plan de contrôle, discussion, conclusion.
 \section{Résultats sur le banc d'essai}
-\subsection{Surveiller l'interface N4 (H4, H5 et H6)}
-Pendant une inondation, on passe d'une douzaine de messages PFCP par seconde active à 1\,500, et le score du
-détecteur PCA bondit (figure~\ref{fig:testbed}). La détection est donc facile. La vraie difficulté est de ne pas sonner à
-tort, et c'est là que les deux détecteurs se séparent (tableau~\ref{tab:controle}).
+\subsection{Surveiller l'interface N4 (H4, H5, H6 et H8)}
+Pendant une inondation, on passe d'une douzaine de messages PFCP par seconde active à 1\,500, et le score d'un
+détecteur appris bondit (figure~\ref{fig:testbed}). La détection est donc facile. La vraie difficulté est de ne pas
+sonner à tort (tableau~\ref{tab:controle}).
 
 \begin{figure}[h]\centering
-\includegraphics[width=0.80\linewidth]{figures/fig_testbed.pdf}
-\caption{Inondation d'établissements de session sur N4 (échelles logarithmiques).}\label{fig:testbed}
+\includegraphics[width=0.78\linewidth]{figures/fig_testbed.pdf}
+\caption{Inondation d'établissements de session sur N4, vue par le détecteur PCA (échelles
+logarithmiques).}\label{fig:testbed}
 \end{figure}
 
-\begin{table}[h]\centering\small
-\caption{Interface N4~: part des secondes actives déclenchant une alerte. Entre crochets~: intervalle à 95~\%, en
-pourcentage. Pour les attaques~: rappel le plus bas parmi les variantes.}\label{tab:controle}
-\begin{tabular}{lrcc}\toprule
-\rowcolor{inptblue}\hc{Situation} & \hc{Secondes} & \hc{Détecteur PCA} & \hc{Règle simple}\\ \midrule
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\caption{Interface N4~: part des secondes déclenchant une alerte, en pourcentage. Entre crochets~: intervalle à
+95~\%. SVM~: One-Class SVM.}\label{tab:controle}
+\begin{tabular}{lrcccc}\toprule
+\rowcolor{inptblue} & & \multicolumn{2}{c}{\hc{Volumes}} & \hc{Proportions} & \\
+\rowcolor{inptblue}\hc{Situation} & \hc{Secondes} & \hc{PCA} & \hc{SVM} & \hc{SVM} & \hc{Règle simple}\\ \midrule
 \tabinput{tab_controle.tex}
 \end{tabular}
 \end{table}
 
-\paragraph{Le détecteur appris confond l'affluence et l'attaque.} En activité normale, il sonne à tort dans \pcaTest{} des
-secondes. Quand 40~abonnés se reconnectent ensemble, ce taux passe à \pcaAffl{}. \textbf{H4 n'est pas
-vérifiée.} H5 l'est en apparence, puisque toutes les attaques publiques sont signalées~; mais le détecteur
-sonne aussi dans \pcaPub{} des secondes publiques \emph{sans} attaque. Il réagit au changement de réseau
-autant qu'à l'attaque, et ce résultat est donc peu probant.
+\paragraph{Nourri de volumes, un détecteur appris confond l'affluence et l'attaque.} Le détecteur PCA sonne à tort dans
+\pcaTest{} des secondes d'activité normale, mais dans \pcaAffl{} quand 40~abonnés se reconnectent ensemble. \textbf{H4 n'est pas
+vérifiée.} H5 l'est en apparence, puisque toutes les attaques publiques sont signalées~; mais le détecteur sonne aussi dans \pcaPub{} des
+secondes publiques \emph{sans} attaque. Ce résultat est donc peu probant.
 
-\paragraph{La règle simple tient sur des données nouvelles.} Elle n'a produit aucune fausse alerte, ni en
-activité normale (\nQTest{} secondes), ni pendant l'affluence (\nQAffl{} secondes), et signale toutes les
-inondations. \textbf{H6 est vérifiée.} L'explication est simple~: elle ne regarde pas \emph{combien} de demandes
-arrivent, mais si elles \emph{aboutissent}. Une foule légitime est servie~; un attaquant essuie des refus ou reste sans réponse.
-
-\paragraph{Ses limites.} Une attaque lente lui échappe en partie (figure~\ref{fig:debit})~: elle ne repère que
-\dilDeuxRegle{} des secondes d'attaque à 2~requêtes par seconde, contre \dilDixRegle{} à 10. Le détecteur PCA est
-plus sensible à ce débit (\dilDeuxPca), au prix de ses fausses alertes. Surtout, la règle ne verrait pas une
-fonction compromise dont les demandes seraient \emph{acceptées}. Les deux approches sont donc complémentaires.
+\paragraph{Le modèle n'est pas en cause, ses variables le sont.} Nous aurions pu conclure que l'IA échoue. Nous avons
+plutôt testé quatre détecteurs avec deux jeux de variables~: des \emph{volumes} (messages par seconde, demandes par type) ou
+quatre \emph{proportions} (part de refus, part de messages de surveillance, rapport entre demandes et réponses, part de
+sessions nouvelles). La figure~\ref{fig:variables} montre un écart net. Avec des volumes, les quatre sonnent à tort dans \volAfflMin{} à \volAfflMax{}
+des secondes d'affluence~; avec des proportions, dans \propAfflMin{} à \propAfflMax{}.
 
 \begin{figure}[h]\centering
-\includegraphics[width=0.68\linewidth]{figures/fig_debit.pdf}
-\caption{Détection selon le débit de l'attaque. Simulation~: une fraction de chaque inondation captée est
-superposée, hors ligne, au trafic normal de test.}\label{fig:debit}
+\includegraphics[width=0.96\linewidth]{figures/fig_variables.pdf}
+\caption{Fausses alertes pendant une affluence légitime, selon les variables données au détecteur (pointillés~: critère
+de 5~\%).}\label{fig:variables}
 \end{figure}
+
+Cette découverte venait des données de test. Nous l'avons donc figée (H8), puis jugée sur deux sessions enregistrées ensuite.
+Le One-Class SVM nourri de proportions y sonne à tort dans \svmTestB{} des secondes normales et \svmAfflB{} des
+secondes d'affluence, et repère \dilDeuxSvm{} des secondes d'attaque dès 2~requêtes par seconde. \textbf{H8 est vérifiée, de
+justesse en affluence}, et l'effet se confirme pour les quatre détecteurs.
+
+\paragraph{Une règle simple suffit souvent.} Dans un cœur sain, les demandes légitimes aboutissent. La règle « au moins trois
+demandes sans suite » n'a produit aucune fausse alerte, ni pendant le premier test, ni pendant la confirmation, et signale
+toutes les inondations. \textbf{H6 est vérifiée, et confirmée.} Elle a deux limites. Une attaque lente lui échappe en partie
+(figure~\ref{fig:debit})~: elle ne voit que \dilDeuxRegle{} des secondes d'attaque à 2~requêtes par seconde, là où le One-Class
+SVM en voit \dilDeuxSvm. Et ni l'une ni l'autre ne verrait une fonction compromise dont les demandes seraient
+\emph{acceptées}.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.66\linewidth]{figures/fig_debit.pdf}
+\caption{Détection selon le débit de l'attaque. Simulation~: une fraction de chaque inondation captée est
+superposée, hors ligne, à la session normale de confirmation.}\label{fig:debit}
+\end{figure}
+
+\begin{enclair}[En clair : la foule et le voleur]
+Compter les gens qui entrent dans un magasin ne distingue pas les soldes d'un cambriolage. Regarder si leur carte est
+acceptée à la caisse, si. Ce que l'on mesure compte plus que la machine qui décide.
+\end{enclair}
 
 \subsection{Étendre le principe à N2 et N3 (H7)}
 Le même principe s'applique aux enregistrements d'abonnés~: sur N2, on compare les demandes reçues par l'AMF à
 celles qui aboutissent. Sur N3, on compare le trafic montant au trafic descendant, car un échange normal va dans
-les deux sens. La figure~\ref{fig:n2n3} montre les deux attaques.
+les deux sens (figure~\ref{fig:n2n3}).
 
 \begin{figure}[h]\centering
 \includegraphics[width=0.98\linewidth]{figures/fig_n2n3.pdf}
@@ -54,17 +74,17 @@ quelques secondes de plus, sans doute le temps de vider les files d'attente.}\la
 \end{figure}
 
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
-\item \textbf{Tempête d'enregistrements}~: jusqu'à \tempDem{} demandes en 10~s, dont \tempSans{} sans suite. Elle est
-signalée en \tempDelai~s, dans \tempRappel{} fenêtres. L'affluence légitime atteint presque le même volume
-(\afflDem{} demandes), mais toutes aboutissent, et aucune alerte n'est levée.
-\item \textbf{Inondation UDP}~: \udpMax{} paquets par seconde, soit près de \udpMbit~Mbit/s, contre un maximum
-habituel de \habituel{} paquets. Elle est signalée en \udpDelai~s, dans \udpRappel{} secondes.
-\item \textbf{Fausses alertes}~: aucune, sur \nbNdeuxTest{} et \nbNdeuxAffl{} fenêtres de 10~s pour N2, et sur
-\nbNtroisTest{} et \nbNtroisAffl{} secondes pour N3 (activité normale et affluence).
+\item \textbf{Inondation UDP (N3)}, jouée \nUdp{} fois~: \udpMin{} à \udpMax{} paquets par seconde, contre un maximum
+habituel de \habituel. Elle est signalée en \udpDelai~s à chaque fois, sans aucune fausse alerte sur \nbNtrois{} secondes légitimes.
+\item \textbf{Tempête d'enregistrements (N2)}, jouée \nTempetes{} fois~: jusqu'à \tempDem{} demandes en 10~s, dont \tempSans{} sans
+suite. Elle est signalée en \tempDelai~s à chaque fois. L'affluence légitime atteint presque le même volume (\afflDem{} demandes).
+\item \textbf{Fausses alertes sur N2}~: \faNdeux{} sur \nbNdeux{} tranches légitimes de 10~s, dont une sur 14 pendant la seconde
+affluence. Nous en connaissons la cause~: des demandes arrivées quelques centièmes de seconde avant la fin d'une tranche n'ont abouti que dans la
+suivante. Suivre chaque demande jusqu'à son issue, au lieu de compter par tranche, devrait éviter ce défaut.
+\item \textbf{Échecs légitimes}~: nous avons ajouté deux téléphones mal configurés, refusés par le réseau. Leurs \echTotal{} échecs, au
+plus \echMax{} par tranche, n'ont déclenché aucune alerte.
 \end{itemize}
-\textbf{H7 est vérifiée}, avec une réserve~: chaque attaque n'a été jouée qu'une fois, et \nbNdeuxAffl{} fenêtres
-d'affluence sur N2 ne permettent pas d'exclure un taux réel de fausses alertes allant jusqu'à une vingtaine de
-pour cent.
+\textbf{H7 est vérifiée sur N3, mais seulement en partie sur N2}, où une session de confirmation dépasse le critère de 5~\%.
 
 \subsection{Réagir~: l'agent et la contre-mesure}
 Nous avons soumis \nAlertes{} alertes toutes différentes, issues des trois interfaces, au modèle de langage et à la
@@ -94,8 +114,8 @@ peut-être mieux. MobiLLM, qui en utilise un, soumet d'ailleurs les changements 
 humaine~\cite{mobillm}.
 
 \paragraph{Effet de la contre-mesure.} Face au faux SMF, l'action retenue est de bloquer la source. Appliquée au pare-feu
-du banc d'essai pendant une inondation, elle a écarté \bloques{} paquets d'attaque en 8~secondes, sans couper
-d'abonné~: \ueAvant{} téléphones joignables avant, \ueApres{} après.
+du banc d'essai pendant une inondation, elle a écarté environ \bloques{} paquets d'attaque en 8~secondes, soit toute l'inondation, dans
+chacune des \nBlocages{} exécutions. Aucun abonné n'a été coupé~: \ueAvant{} téléphones joignables avant, \ueApres{} après.
 
 % ============================================================ 8
 \section{Discussion}
@@ -110,17 +130,21 @@ H2 & F1 d'au moins 0,80 sur l'autre station & \textbf{Vérifiée} dans les deux 
 H3 & Autoencodeur~: 5 familles inconnues sur 8 & \textbf{Non vérifiée}~: \troisDet{} en moyenne, et trop de fausses alertes\\ \addlinespace
 H4 & PCA~: au plus 5~\% de fausses alertes & \textbf{Non vérifiée}~: \pcaAffl{} pendant une affluence\\ \addlinespace
 H5 & PCA~: attaques publiques retrouvées & \textbf{Atteinte, mais peu probante}~: \pcaPub{} d'alertes sans attaque\\ \addlinespace
-H6 & Règle simple sur N4 & \textbf{Vérifiée} sur des sessions nouvelles\\ \addlinespace
-H7 & Même principe sur N2 et N3 & \textbf{Vérifiée}, sur une seule exécution par attaque\\ \bottomrule
+H6 & Règle simple sur N4 & \textbf{Vérifiée}, puis confirmée sur des sessions nouvelles\\ \addlinespace
+H7 & Même principe sur N2 et N3 & \textbf{Vérifiée sur N3, en partie sur N2}~: toutes les attaques vues, \faNdeux{} fausses alertes sur \nbNdeux\\ \addlinespace
+H8 & Détecteur appris sur des proportions & \textbf{Vérifiée, de justesse}~: \svmAfflBTaux{} de fausses alertes en affluence\\ \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Quand l'IA est utile, et quand elle ne l'est pas.} Nos résultats dessinent un partage clair. Pour
-reconnaître des attaques variées dans le trafic des utilisateurs, l'apprentissage supervisé apporte un gain net
-sur une règle simple. Sur le plan de contrôle, où le protocole dit lui-même si une demande a abouti, une règle bien
-choisie est plus fiable, plus rapide et explicable. Garos \emph{et al.} arrivent à une conclusion proche~: les
-méthodes statistiques l'emportent sur les attaques de volume~\cite{garos}. L'IA ne remplace donc pas la connaissance
-du protocole~: elle la complète.
+\paragraph{Ce que l'on mesure compte plus que le modèle.} C'est la leçon commune de nos deux plans. Avec le TTL, tous les
+modèles semblent excellents ou parfaits. Avec un horodatage caché, il se trompe. Avec des volumes, un détecteur confond la foule et
+l'attaque~; avec des proportions, le même détecteur les distingue. Changer de modèle a eu moins d'effet que
+changer de variables.
+
+\paragraph{IA ou règle~?} Les deux se complètent. Sur le plan de contrôle, où le protocole dit lui-même si une demande a abouti,
+une règle est explicable et n'a pas besoin d'apprentissage~; un détecteur appris voit mieux les attaques lentes. Sur le plan utilisateur,
+un petit arbre rivalise avec des modèles plus lourds, dont l'intérêt est surtout de réduire les fausses alertes. Garos
+\emph{et al.} recommandent aussi de combiner méthodes statistiques et apprentissage~\cite{garos}.
 
 \paragraph{Fiabilité et résilience.} Sur notre banc d'essai, le cœur Open5GS a bien résisté au faux SMF~: aucune des
 315\,000 requêtes n'a été acceptée, faute d'association préalable avec l'UPF. L'attaque a tout de même un coût~: chaque
@@ -135,11 +159,11 @@ offrirait à l'attaquant la coupure qu'il cherche.
 
 \paragraph{Limites.}
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
-\item Une seule paire de stations, dans un même laboratoire~: le transfert reste à vérifier sur un autre réseau.
-\item La radio est simulée, avec une quarantaine d'abonnés au plus. Un vrai réseau connaît des échecs légitimes, par exemple une carte
-SIM expirée ou une cellule saturée, qui déclencheraient peut-être la règle simple.
+\item Une seule paire de stations, un même réseau et un même serveur attaqué~: le transfert reste à vérifier ailleurs.
+\item La radio est simulée, avec une quarantaine d'abonnés au plus. Nous n'avons testé que deux
+téléphones en échec légitime~; une panne touchant beaucoup d'abonnés déclencherait sans doute la règle simple.
 \item Nos attaques sont visibles et n'ont pas abouti. Un attaquant patient, ou une fonction compromise aux demandes
-acceptées, échapperait à la règle~; Manca \emph{et al.} montrent que des attaques modifiées trompent aussi les
+acceptées, échapperait à nos détecteurs~; Manca \emph{et al.} montrent que des attaques modifiées trompent aussi les
 détecteurs appris~\cite{sage}.
 \item Un seul modèle de langage a été testé, choisi pour tenir sur un ordinateur portable.
 \item La 6G n'est abordée que par l'analyse des menaces.
@@ -148,16 +172,18 @@ détecteurs appris~\cite{sage}.
 % ============================================================ 9
 \section{Conclusion}
 Un détecteur entraîné sur une station fonctionne-t-il sur une autre~? \textbf{Oui pour les attaques connues}, avec un
-F1 macro de \invRFC{} à \invXGBC{} selon le modèle et le sens, à condition de corriger les étiquettes et d'écarter les
+F1 macro moyen de \invRFC{} à \invXGBC{} selon le modèle et le sens, à condition de corriger les étiquettes et d'écarter les
 variables qui servent de raccourci. \textbf{Non pour les attaques jamais vues}~: notre autoencodeur en manque la moitié et
-donne trop de fausses alertes. Sur le plan de contrôle, le détecteur appris confond l'affluence et l'attaque, alors
-qu'une règle fondée sur le protocole les distingue sans erreur dans nos mesures.
+donne trop de fausses alertes.
+
+Peut-il distinguer une attaque d'une affluence~? \textbf{Oui, si on lui donne les bonnes variables.} Regarder si les demandes
+aboutissent, plutôt que les compter, suffit à une règle simple, et fait tomber les fausses alertes d'un détecteur
+appris de \svmVolAfflBTaux{} à \svmAfflBTaux{}.
 
 La leçon principale dépasse nos modèles. Deux jeux de données publics contiennent des erreurs capables d'inverser les
 conclusions, et nous les avons nous-mêmes d'abord manquées. Avant de comparer des algorithmes, il faut regarder les
-données, garder une référence simple et tester ailleurs.
+données, choisir ce que l'on mesure, garder une référence simple et tester ailleurs.
 
 \paragraph{Perspectives.} Signaler ces erreurs aux auteurs des jeux~; confirmer la variante améliorée sur un autre réseau~;
-combiner la règle simple et le détecteur appris pour couvrir aussi les attaques lentes~; tester des attaques qui
-aboutissent et des échecs légitimes~; comparer plusieurs modèles de langage, avec une validation humaine avant toute
-action.
+suivre chaque demande jusqu'à son issue sur N2~; tester des attaques qui aboutissent et des pannes de grande ampleur~; comparer plusieurs
+modèles de langage, avec une validation humaine avant toute action.

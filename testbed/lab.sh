@@ -1,8 +1,9 @@
 #!/bin/bash
 # Testbed 5G isolé : coeur Open5GS et radio UERANSIM dans deux espaces réseau dédiés.
 # Usage (root, dans WSL) : lab.sh up | down | status
-# N'écrit que sous /home/dex/ids5g et n'arrête que ses propres processus.
-B=/home/dex/ids5g; C=ids5g; R=ids5gran
+# Dossier de travail : $IDS5G_BASE (défaut : ~/ids5g), qui doit contenir UERANSIM compilé.
+# N'écrit que dans ce dossier et n'arrête que ses propres processus.
+B="${IDS5G_BASE:-$HOME/ids5g}"; C=ids5g; R=ids5gran
 ICI="$(cd "$(dirname "$0")" && pwd)"
 dans() { ip netns exec "$@"; }
 lancer() { # lancer <espace> <nom> <commande...>

@@ -24,8 +24,8 @@
 \end{thebibliography}
 
 \appendix
-\section{Écarts au protocole et erreurs corrigées}\label{sec:annexe}
-Le protocole initial, daté du 29~décembre 2026, a connu quatorze amendements, tous conservés dans le dépôt
+\section{Écarts au protocole, erreurs corrigées et reproduction}\label{sec:annexe}
+Le protocole initial, daté du 29~décembre 2026, a connu dix-huit amendements, tous conservés dans le dépôt
 (\texttt{protocole/protocole.md}). Le tableau~\ref{tab:erreurs} résume ceux qui ont changé des résultats. Nous
 avons vu des scores sur BS2 avant la version finale~: BS2 n'est donc pas un test vierge au sens strict. Aucun
 réglage n'a toutefois été choisi d'après ces scores, sauf la variante exploratoire, présentée comme telle. Le retrait de
@@ -40,14 +40,11 @@ Copie de BS2 dans BS1, étiquetée « Benign » & Tous les modèles semblaient �
 Horodatage caché dans \texttt{IdleTime} & Balayages manqués à tort sur BS2 & Variable retirée\\ \addlinespace
 Agent testé sur un exemple présent dans ses consignes, puis sur douze alertes identiques & Conclusions sans valeur & Alertes distinctes, consignes neutres\\ \addlinespace
 Détecteur PCA jugé sur un seul tirage de 58~secondes & Taux de fausses alertes très instable & Sessions séparées, plus longues\\ \addlinespace
+Détecteurs appris nourris de volumes seulement & L'IA semblait moins fiable qu'une règle simple & Comparaison avec des proportions, puis confirmation\\ \addlinespace
 Autoencodeur modifié après un premier échec (transformation logarithmique) & Rappel plus élevé & Changement déclaré, effet mesuré sur BS1\\ \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Contenu du dépôt et reproduction}
-Le dépôt contient le code (\texttt{src/}), quatre notebooks exécutés (\texttt{notebooks/}), les scripts du banc
-d'essai (\texttt{testbed/}), les captures légères (\texttt{data/testbed/}), les résultats (\texttt{results/}) et les tests
-automatiques (\texttt{tests/}). Le fichier \texttt{README.md} donne les commandes. Les nombres de ce rapport sont
-insérés par un programme à partir des fichiers de résultats, sans recopie manuelle.
-
-\paragraph{Logiciels.} Open5GS~2.8, UERANSIM, Ollama, scikit-learn, XGBoost, PyTorch.
+\paragraph{Reproduction.} Le dépôt joint contient le code, quatre notebooks exécutés, les captures du banc d'essai, les résultats et des
+tests automatiques. Son fichier \texttt{README.md} donne les commandes. Les nombres de ce rapport sont insérés par un programme à
+partir des fichiers de résultats. Logiciels~: Open5GS~2.8, UERANSIM, Ollama, scikit-learn, XGBoost, PyTorch.

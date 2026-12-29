@@ -221,6 +221,11 @@ au sens strict.
   XGBoost sont répétés sur 5 graines ; on rapporte la moyenne et l'étendue. Verdict de H2 rendu sur la
   plus mauvaise des graines.
 
+- **A18 — constats faits pendant la confirmation.** (a) Les deux fausses alertes de la règle N2 viennent de
+  demandes arrivées 10 à 40 ms avant la fin d'une tranche de 10 s et abouties dans la suivante. La règle n'a
+  pas été modifiée : H7 est déclarée vérifiée en partie. (b) Une mesure du blocage (24 022 paquets) a été
+  écartée et refaite : une première attaque tournait encore, le script n'arrêtait pas le bon processus.
+
 ### Résultats invalides, conservés pour mémoire (F1 macro)
 
 | Version | H1 RF / XGB | H2 RF / XGB | H3 | Défaut |
